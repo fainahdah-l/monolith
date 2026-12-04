@@ -1,0 +1,2860 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MONOLITH FOOTWEAR — Engineered for Quiet Velocity</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            mono: {
+              bg: '#FFFFFF',
+              surface: '#F7F7F7',
+              hover: '#EFEFEF',
+              border: '#E2E2E2',
+              muted: '#666666',
+              ink: '#111111',
+            },
+          },
+          letterSpacing: {
+            editorial: '-0.03em',
+            tech: '0.14em',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #FFFFFF;
+      color: #111111;
+      -webkit-font-smoothing: antialiased;
+    }
+    /* Custom scrollbar minimalis */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F7F7F7;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #CCCCCC;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #111111;
+    }
+    /* Animasi panel & toast */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade {
+      animation: fadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .slide-panel-enter {
+      transform: translateX(0%);
+    }
+    .slide-panel-exit {
+      transform: translateX(100%);
+    }
+  </style>
+</head>
+<body class="bg-white text-[#111111] selection:bg-[#111111] selection:text-white">
+
+  <!-- TOAST NOTIFICATION SYSTEM (Pengganti alert()) -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-[100] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- ROOT APP CONTAINER -->
+  <div id="app" class="min-h-screen flex flex-col"></div>
+
+  <script>
+    /**
+     * =========================================================================
+     * MONOLITH FOOTWEAR — STATE MANAGEMENT, DUMMY DATA & CORE ARCHITECTURE
+     * =========================================================================
+     */
+
+    const STORAGE_KEY = 'monolith_footwear_db_v1';
+
+    // Helper SVG fallback generator apabila gambar eksternal gagal dimuat
+    function getShoeSvgDataUri(label = 'MONOLITH', variant = 1) {
+      const accents = ['#111111', '#333333', '#555555', '#1F1F1F'];
+      const accent = accents[variant % accents.length];
+      const svg = `
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
+          <rect width="800" height="600" fill="#F7F7F7"/>
+          <line x1="0" y1="440" x2="800" y2="440" stroke="#E2E2E2" stroke-width="1.5"/>
+          <text x="48" y="64" font-family="Inter, sans-serif" font-size="13" letter-spacing="4" fill="#666666">MONOLITH // ARCHIVE</text>
+          <text x="48" y="535" font-family="Inter, sans-serif" font-size="15" font-weight="600" letter-spacing="3" fill="#111111">${label.toUpperCase()}</text>
+          <g transform="translate(155, 195)">
+            <path d="M35,195 C85,195 165,172 225,112 C255,82 280,55 305,55 C325,55 340,95 385,112 C430,129 485,135 505,165 C515,180 510,205 495,215 L25,215 C12,215 10,195 35,195 Z" fill="${accent}"/>
+            <path d="M18,215 L502,215 C508,215 512,226 504,234 C490,245 380,248 250,246 C120,244 22,245 14,233 C9,225 12,215 18,215 Z" fill="#FFFFFF" stroke="#111111" stroke-width="2"/>
+            <path d="M235,118 L272,135 M256,98 L293,115 M277,78 L314,95" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="115" cy="230" r="5" fill="#E2E2E2"/>
+            <circle cx="155" cy="230" r="5" fill="#E2E2E2"/>
+            <circle cx="195" cy="230" r="5" fill="#E2E2E2"/>
+          </g>
+        </svg>
+      `;
+      return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg.trim());
+    }
+
+    // Data awal realistis untuk Produk, Pelanggan, Pesanan, dan Newsletter
+    const INITIAL_DATA = {
+      products: [
+        {
+          id: 'prod-01',
+          sku: 'MNL-RUN-001',
+          name: 'Aeroform 01',
+          category: 'Running',
+          price: 2690000,
+          badge: 'BESTSELLER',
+          weight: '218g (EU 42)',
+          drop: '6 mm',
+          upper: 'Engineered Monofilament Mesh',
+          midsole: 'Dual-Density Nitrogen EVA',
+          colorway: 'Chalk White / Obsidian',
+          description: 'Dirancang untuk lari jarak menengah dengan responsivitas senyap. Struktur upper monofilamen ultra-ringan memeluk kaki tanpa jahitan berlebih, dipadukan dengan bantalan nitrogen berpresisi tinggi.',
+          image: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=1000&q=80',
+          gallery: [
+            'https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=1000&q=80',
+            'https://images.unsplash.com/photo-1608231387042-66d1773070a5?auto=format&fit=crop&w=1000&q=80'
+          ],
+          stock: { 39: 4, 40: 7, 41: 9, 42: 6, 43: 3, 44: 2 },
+          soldCount: 48,
+          createdAt: '2026-10-01'
+        },
+        {
+          id: 'prod-02',
+          sku: 'MNL-RUN-002',
+          name: 'Cloudstride Knit',
+          category: 'Running',
+          price: 2450000,
+          badge: 'NEW',
+          weight: '234g (EU 42)',
+          drop: '8 mm',
+          upper: '3D Recycled Circular Knit',
+          midsole: 'Hollow-Pod Cushioning Core',
+          colorway: 'Off-White / Pure Grey',
+          description: 'Siluet rajut adaptif dengan rongga kompresi geometris yang meredam benturan secara bertahap dan mengubahnya menjadi dorongan maju yang mulus di permukaan aspal perkotaan.',
+          image: 'https://images.unsplash.com/photo-1606107557195-0e29a4b5b4aa?auto=format&fit=crop&w=1000&q=80',
+          gallery: [
+            'https://images.unsplash.com/photo-1606107557195-0e29a4b5b4aa?auto=format&fit=crop&w=1000&q=80',
+            'https://images.unsplash.com/photo-1595950653106-6c9ebd614d3a?auto=format&fit=crop&w=1000&q=80'
+          ],
+          stock: { 39: 5, 40: 8, 41: 11, 42: 8, 43: 5, 44: 3 },
+          soldCount: 34,
+          createdAt: '2026-11-12'
+        },
+        {
+          id: 'prod-03',
+          sku: 'MNL-LIF-003',
+          name: 'Monolith Court Low',
+          category: 'Lifestyle',
+          price: 2190000,
+          badge: 'BESTSELLER',
+          weight: '310g (EU 42)',
+          drop: '4 mm',
+          upper: 'Full-Grain Matte Calfskin',
+          midsole: 'Vulcanized Natural Rubber Cup',
+          colorway: 'Triple White',
+          description: 'Interpretasi arsitektural atas sepatu lapangan klasik. Menggunakan kulit anak sapi full-grain berfinishing matte lembut dengan konstruksi sol cupsole monokrom yang tahan lama.',
+          image: 'https://images.unsplash.com/photo-1549298916-b41d501d3772?auto=format&fit=crop&w=1000&q=80',
+          gallery: [
+            'https://images.unsplash.com/photo-1549298916-b41d501d3772?auto=format&fit=crop&w=1000&q=80',
+            'https://images.unsplash.com/photo-1525966222134-fcfa99b8ae77?auto=format&fit=crop&w=1000&q=80'
+          ],
+          stock: { 39: 3, 40: 6, 41: 4, 42: 5, 43: 2, 44: 0 },
+          soldCount: 56,
+          createdAt: '2026-09-18'
+        },
+        {
+          id: 'prod-04',
+          sku: 'MNL-RUN-004',
+          name: 'Veloce Carbon Runner',
+          category: 'Running',
+          price: 3490000,
+          badge: 'LOW STOCK',
+          weight: '189g (EU 42)',
+          drop: '7 mm',
+          upper: 'Ultralight VaporWeave Translucent',
+          midsole: 'Full-Length Carbon Fiber Plate + PEBA',
+          colorway: 'Carbon Black / Slate',
+          description: 'Sepatu kompetisi maraton berpelat karbon penuh. Mengombinasikan busa PEBA ultra-elastis dan geometri rocker agresif untuk efisiensi energi maksimal di setiap kilometer.',
+          image: 'https://images.unsplash.com/photo-1539185441755-769473a23570?auto=format&fit=crop&w=1000&q=80',
+          gallery: [
+            'https://images.unsplash.com/photo-1539185441755-769473a23570?auto=format&fit=crop&w=1000&q=80',
+            'https://images.unsplash.com/photo-1551107696-a4b0c5a0d9a2?auto=format&fit=crop&w=1000&q=80'
+          ],
+          stock: { 39: 0, 40: 2, 41: 2, 42: 1, 43: 1, 44: 0 },
+          soldCount: 29,
+          createdAt: '2026-10-20'
+        },
+        {
+          id: 'prod-05',
+          sku: 'MNL-STU-005',
+          name: 'Atelier Leather Trainer',
+          category: 'Studio',
+          price: 2890000,
+          badge: 'NEW',
+          weight: '295g (EU 42)',
+          drop: '5 mm',
+          upper: 'Nubuck & Vegetable-Tanned Leather',
+          midsole: 'Anatomical Cork & EVA Footbed',
+          colorway: 'Ash Grey / Bone',
+          description: 'Diciptakan untuk mobilitas harian dari studio kreatif hingga perjalanan antar-kota. Panel nubuck abu-abu muda berpadu dengan alas kaki anatomis yang menyesuaikan kontur telapak.',
+          image: 'https://images.unsplash.com/photo-1600185365483-26d7a4cc7519?auto=format&fit=crop&w=1000&q=80',
+          gallery: [
+            'https://images.unsplash.com/photo-1600185365483-26d7a4cc7519?auto=format&fit=crop&w=1000&q=80',
+            'https://images.unsplash.com/photo-1491553895911-0055eca6402d?auto=format&fit=crop&w=1000&q=80'
+          ],
+          stock: { 39: 4, 40: 5, 41: 7, 42: 6, 43: 4, 44: 2 },
+          soldCount: 22,
+          createdAt: '2026-11-22'
+        },
+        {
+          id: 'prod-06',
+          sku: 'MNL-STU-006',
+          name: 'Terra Grip GTX',
+          category: 'Studio',
+          price: 3150000,
+          badge: '',
+          weight: '325g (EU 42)',
+          drop: '6 mm',
+          upper: 'Ripstop Nylon + Waterproof Membrane',
+          midsole: 'High-Traction Vibram Lug Outsole',
+          colorway: 'Obsidian / Fog',
+          description: 'Konstruksi tahan cuaca dengan membran kedap air dan sistem tali quick-lace minimalis. Siap menghadapi permukaan basah, jalur kerikil, maupun cuaca perkotaan yang tak menentu.',
+          image: 'https://images.unsplash.com/photo-1587563871167-1ee9c731aefb?auto=format&fit=crop&w=1000&q=80',
+          gallery: [
+            'https://images.unsplash.com/photo-1587563871167-1ee9c731aefb?auto=format&fit=crop&w=1000&q=80',
+            'https://images.unsplash.com/photo-1560769629-975ec94e6a86?auto=format&fit=crop&w=1000&q=80'
+          ],
+          stock: { 39: 2, 40: 4, 41: 6, 42: 5, 43: 4, 44: 3 },
+          soldCount: 19,
+          createdAt: '2026-09-29'
+        }
+      ],
+      customers: [
+        {
+          id: 'cust-01',
+          name: 'Aditya Pratama',
+          email: 'aditya.pratama@studioarch.id',
+          phone: '+62 812-8841-2091',
+          city: 'Jakarta Selatan',
+          newsletter: true,
+          joinedAt: '2026-09-10'
+        },
+        {
+          id: 'cust-02',
+          name: 'Nadia Kusumawardhani',
+          email: 'nadia.kusuma@gmail.com',
+          phone: '+62 811-9023-4412',
+          city: 'Bandung',
+          newsletter: true,
+          joinedAt: '2026-09-15'
+        },
+        {
+          id: 'cust-03',
+          name: 'Reza Mahendra',
+          email: 'reza.mahendra@kinetik.co',
+          phone: '+62 813-7740-1129',
+          city: 'Surabaya',
+          newsletter: false,
+          joinedAt: '2026-10-02'
+        },
+        {
+          id: 'cust-04',
+          name: 'Clarissa Wijaya',
+          email: 'clarissa.wijaya@outlook.com',
+          phone: '+62 818-0921-7743',
+          city: 'Jakarta Pusat',
+          newsletter: true,
+          joinedAt: '2026-10-14'
+        },
+        {
+          id: 'cust-05',
+          name: 'Dimas Setiawan',
+          email: 'dimas.setiawan@runclub.id',
+          phone: '+62 821-5539-8810',
+          city: 'Bogor',
+          newsletter: true,
+          joinedAt: '2026-10-25'
+        },
+        {
+          id: 'cust-06',
+          name: 'Saraswati Putri',
+          email: 'saraswati.putri@atelier.id',
+          phone: '+62 815-6632-9901',
+          city: 'Yogyakarta',
+          newsletter: true,
+          joinedAt: '2026-11-03'
+        },
+        {
+          id: 'cust-07',
+          name: 'Kevin Halim',
+          email: 'kevin.halim@venture.sg',
+          phone: '+62 811-1182-3390',
+          city: 'Tangerang Selatan',
+          newsletter: false,
+          joinedAt: '2026-11-14'
+        },
+        {
+          id: 'cust-08',
+          name: 'Alya Rahmadani',
+          email: 'alya.rahmadani@gmail.com',
+          phone: '+62 812-3309-6541',
+          city: 'Denpasar',
+          newsletter: true,
+          joinedAt: '2026-11-24'
+        }
+      ],
+      newsletterSubscribers: [
+        { email: 'aditya.pratama@studioarch.id', subscribedAt: '2026-09-10', source: 'Checkout' },
+        { email: 'nadia.kusuma@gmail.com', subscribedAt: '2026-09-15', source: 'Footer' },
+        { email: 'clarissa.wijaya@outlook.com', subscribedAt: '2026-10-14', source: 'Footer' },
+        { email: 'dimas.setiawan@runclub.id', subscribedAt: '2026-10-25', source: 'Checkout' },
+        { email: 'saraswati.putri@atelier.id', subscribedAt: '2026-11-03', source: 'Footer' },
+        { email: 'alya.rahmadani@gmail.com', subscribedAt: '2026-11-24', source: 'Footer' },
+        { email: 'fajar.nugroho@minimalist.id', subscribedAt: '2026-11-27', source: 'Footer' },
+        { email: 'tania.sari@designlab.co', subscribedAt: '2026-11-29', source: 'Footer' }
+      ],
+      orders: [
+        {
+          id: 'INV-20261125-801',
+          date: '2026-11-25 09:42',
+          customerEmail: 'aditya.pratama@studioarch.id',
+          customerName: 'Aditya Pratama',
+          customerPhone: '+62 812-8841-2091',
+          address: 'Jl. Senopati No. 48, Kebayoran Baru, Jakarta Selatan 12190',
+          shippingMethod: 'Instant / Same-Day Courier',
+          paymentMethod: 'Virtual Account BCA',
+          status: 'Selesai',
+          items: [
+            { productId: 'prod-01', name: 'Aeroform 01', sku: 'MNL-RUN-001', size: 42, qty: 1, price: 2690000 },
+            { productId: 'prod-03', name: 'Monolith Court Low', sku: 'MNL-LIF-003', size: 42, qty: 1, price: 2190000 }
+          ],
+          total: 4880000
+        },
+        {
+          id: 'INV-20261126-802',
+          date: '2026-11-26 14:15',
+          customerEmail: 'nadia.kusuma@gmail.com',
+          customerName: 'Nadia Kusumawardhani',
+          customerPhone: '+62 811-9023-4412',
+          address: 'Jl. Dago Pakar Permai VII No. 12, Bandung 40198',
+          shippingMethod: 'JNE YES (Next Day)',
+          paymentMethod: 'QRIS / E-Wallet',
+          status: 'Selesai',
+          items: [
+            { productId: 'prod-02', name: 'Cloudstride Knit', sku: 'MNL-RUN-002', size: 39, qty: 1, price: 2450000 }
+          ],
+          total: 2450000
+        },
+        {
+          id: 'INV-20261127-803',
+          date: '2026-11-27 18:30',
+          customerEmail: 'dimas.setiawan@runclub.id',
+          customerName: 'Dimas Setiawan',
+          customerPhone: '+62 821-5539-8810',
+          address: 'Perumahan Baranangsiang Indah Blok D4 No. 9, Bogor 16143',
+          shippingMethod: 'Regular Express (2-3 Hari)',
+          paymentMethod: 'Kartu Kredit / Debit',
+          status: 'Dikirim',
+          items: [
+            { productId: 'prod-04', name: 'Veloce Carbon Runner', sku: 'MNL-RUN-004', size: 42, qty: 1, price: 3490000 }
+          ],
+          total: 3490000
+        },
+        {
+          id: 'INV-20261128-804',
+          date: '2026-11-28 11:05',
+          customerEmail: 'clarissa.wijaya@outlook.com',
+          customerName: 'Clarissa Wijaya',
+          customerPhone: '+62 818-0921-7743',
+          address: 'Apartemen Menteng Park Tower Diamond Lt. 18, Jakarta Pusat 10330',
+          shippingMethod: 'Instant / Same-Day Courier',
+          paymentMethod: 'Virtual Account Mandiri',
+          status: 'Dikirim',
+          items: [
+            { productId: 'prod-05', name: 'Atelier Leather Trainer', sku: 'MNL-STU-005', size: 40, qty: 1, price: 2890000 }
+          ],
+          total: 2890000
+        },
+        {
+          id: 'INV-20261129-805',
+          date: '2026-11-29 16:48',
+          customerEmail: 'kevin.halim@venture.sg',
+          customerName: 'Kevin Halim',
+          customerPhone: '+62 811-1182-3390',
+          address: 'The Avani Cluster Nava Park No. 21, BSD City, Tangerang Selatan 15345',
+          shippingMethod: 'JNE YES (Next Day)',
+          paymentMethod: 'Kartu Kredit / Debit',
+          status: 'Diproses',
+          items: [
+            { productId: 'prod-06', name: 'Terra Grip GTX', sku: 'MNL-STU-006', size: 43, qty: 1, price: 3150000 },
+            { productId: 'prod-01', name: 'Aeroform 01', sku: 'MNL-RUN-001', size: 43, qty: 1, price: 2690000 }
+          ],
+          total: 5840000
+        },
+        {
+          id: 'INV-20261130-806',
+          date: '2026-11-30 10:20',
+          customerEmail: 'saraswati.putri@atelier.id',
+          customerName: 'Saraswati Putri',
+          customerPhone: '+62 815-6632-9901',
+          address: 'Jl. Kaliurang KM 5.5 Gang Pandega Karya No. 14, Yogyakarta 55281',
+          shippingMethod: 'Regular Express (2-3 Hari)',
+          paymentMethod: 'QRIS / E-Wallet',
+          status: 'Diproses',
+          items: [
+            { productId: 'prod-03', name: 'Monolith Court Low', sku: 'MNL-LIF-003', size: 40, qty: 1, price: 2190000 }
+          ],
+          total: 2190000
+        },
+        {
+          id: 'INV-20261201-807',
+          date: '2026-12-01 08:55',
+          customerEmail: 'alya.rahmadani@gmail.com',
+          customerName: 'Alya Rahmadani',
+          customerPhone: '+62 812-3309-6541',
+          address: 'Jl. Pantai Batu Bolong No. 72, Canggu, Badung, Bali 80361',
+          shippingMethod: 'JNE YES (Next Day)',
+          paymentMethod: 'Virtual Account BCA',
+          status: 'Menunggu Pembayaran',
+          items: [
+            { productId: 'prod-02', name: 'Cloudstride Knit', sku: 'MNL-RUN-002', size: 41, qty: 1, price: 2450000 }
+          ],
+          total: 2450000
+        },
+        {
+          id: 'INV-20261201-808',
+          date: '2026-12-01 15:10',
+          customerEmail: 'reza.mahendra@kinetik.co',
+          customerName: 'Reza Mahendra',
+          customerPhone: '+62 813-7740-1129',
+          address: 'Jl. Dharmahusada Indah Timur Blok M-18, Surabaya 60115',
+          shippingMethod: 'Regular Express (2-3 Hari)',
+          paymentMethod: 'Virtual Account BCA',
+          status: 'Selesai',
+          items: [
+            { productId: 'prod-01', name: 'Aeroform 01', sku: 'MNL-RUN-001', size: 41, qty: 1, price: 2690000 }
+          ],
+          total: 2690000
+        }
+      ],
+      salesSeries: {
+        weekly: [
+          { label: '25 Nov', revenue: 4880000, units: 2 },
+          { label: '26 Nov', revenue: 2450000, units: 1 },
+          { label: '27 Nov', revenue: 3490000, units: 1 },
+          { label: '28 Nov', revenue: 2890000, units: 1 },
+          { label: '29 Nov', revenue: 5840000, units: 2 },
+          { label: '30 Nov', revenue: 2190000, units: 1 },
+          { label: '01 Des', revenue: 5140000, units: 2 }
+        ],
+        monthly: [
+          { label: 'Mgg 1 Nov', revenue: 14200000, units: 5 },
+          { label: 'Mgg 2 Nov', revenue: 18950000, units: 7 },
+          { label: 'Mgg 3 Nov', revenue: 16400000, units: 6 },
+          { label: 'Mgg 4 Nov', revenue: 26880000, units: 10 }
+        ]
+      }
+    };
+
+    // State aplikasi
+    let appState = {
+      db: null,
+      route: window.location.hash === '#/admin' ? 'admin' : 'storefront',
+      isAdminAuthenticated: sessionStorage.getItem('monolith_admin_auth') === 'true',
+      adminTab: 'overview', // 'overview' | 'crm' | 'products' | 'orders'
+      chartRange: 'weekly', // 'weekly' | 'monthly'
+      // Storefront filters & UI state
+      selectedCategory: 'Semua',
+      selectedSize: 'Semua',
+      sortBy: 'featured',
+      searchQuery: '',
+      searchOpen: false,
+      cart: [],
+      cartOpen: false,
+      activeProductModalId: null,
+      activeGalleryIdx: 0,
+      selectedModalSize: null,
+      checkoutOpen: false,
+      checkoutReceipt: null,
+      // Admin modals & filters
+      crmFilter: 'all', // 'all' | 'newsletter'
+      crmSearch: '',
+      selectedCustomerHistoryEmail: null,
+      orderStatusFilter: 'Semua',
+      productEditorModal: null, // null | { mode: 'create' | 'edit', product: {...} }
+      confirmResetOpen: false
+    };
+
+    // Load database dari localStorage atau inisialisasi dengan INITIAL_DATA
+    function loadDatabase() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          appState.db = JSON.parse(raw);
+        } else {
+          appState.db = JSON.parse(JSON.stringify(INITIAL_DATA));
+          saveDatabase();
+        }
+      } catch (e) {
+        console.error('Gagal memuat database lokal:', e);
+        appState.db = JSON.parse(JSON.stringify(INITIAL_DATA));
+      }
+    }
+
+    function saveDatabase() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState.db));
+      } catch (e) {
+        console.error('Gagal menyimpan database:', e);
+      }
+    }
+
+    // Format Rupiah bersih
+    function formatIDR(amount) {
+      return 'Rp ' + Number(amount || 0).toLocaleString('id-ID');
+    }
+
+    // Sistem Toast Notification (Menggantikan alert())
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const toast = document.createElement('div');
+      const bgClass = type === 'error'
+        ? 'bg-[#111111] text-white border-l-4 border-red-500'
+        : 'bg-[#111111] text-white border border-[#333333]';
+
+      toast.className = `${bgClass} px-4 py-3.5 shadow-xl flex items-center justify-between gap-3 text-xs tracking-wide pointer-events-auto animate-fade`;
+      toast.innerHTML = `
+        <div class="flex items-center gap-2.5">
+          <span class="w-1.5 h-1.5 bg-white inline-block"></span>
+          <span>${message}</span>
+        </div>
+        <button onclick="this.parentElement.remove()" class="text-[#999999] hover:text-white text-sm leading-none">&times;</button>
+      `;
+      container.appendChild(toast);
+      setTimeout(() => {
+        if (toast.parentElement) toast.remove();
+      }, 3600);
+    }
+
+    // Hitung total stok produk
+    function getTotalStock(product) {
+      return Object.values(product.stock || {}).reduce((acc, v) => acc + Number(v || 0), 0);
+    }
+
+    // Kalkulasi statistik CRM per pelanggan berdasarkan histori orders
+    function getCustomerStats(email) {
+      const orders = appState.db.orders.filter(
+        o => o.customerEmail.toLowerCase() === email.toLowerCase()
+      );
+      const totalSpent = orders.reduce((sum, o) => sum + Number(o.total || 0), 0);
+      return {
+        orders,
+        orderCount: orders.length,
+        totalSpent
+      };
+    }
+
+    // Sinkronisasi URL Hash
+    window.addEventListener('hashchange', () => {
+      appState.route = window.location.hash === '#/admin' ? 'admin' : 'storefront';
+      renderApp();
+    });
+
+    function navigateTo(route) {
+      appState.route = route;
+      window.location.hash = route === 'admin' ? '#/admin' : '#/';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      renderApp();
+    }
+
+    /**
+     * =========================================================================
+     * STOREFRONT INTERACTIONS & CART / CHECKOUT LOGIC
+     * =========================================================================
+     */
+
+    function openProductModal(productId) {
+      const prod = appState.db.products.find(p => p.id === productId);
+      if (!prod) return;
+      appState.activeProductModalId = productId;
+      appState.activeGalleryIdx = 0;
+      // Pilih otomatis ukuran pertama yang masih tersedia
+      const availableSizes = [39, 40, 41, 42, 43, 44].filter(sz => (prod.stock[sz] || 0) > 0);
+      appState.selectedModalSize = availableSizes.length > 0 ? availableSizes[0] : null;
+      renderApp();
+    }
+
+    function closeProductModal() {
+      appState.activeProductModalId = null;
+      appState.selectedModalSize = null;
+      renderApp();
+    }
+
+    function selectModalSize(size) {
+      appState.selectedModalSize = Number(size);
+      renderApp();
+    }
+
+    function setModalGallery(index) {
+      appState.activeGalleryIdx = index;
+      renderApp();
+    }
+
+    function addToCart(productId, size) {
+      const prod = appState.db.products.find(p => p.id === productId);
+      if (!prod) return;
+      const numericSize = Number(size);
+      if (!numericSize) {
+        showToast('Silakan pilih ukuran EU terlebih dahulu.', 'error');
+        return;
+      }
+      const availableStock = Number(prod.stock[numericSize] || 0);
+      if (availableStock <= 0) {
+        showToast(`Maaf, ukuran EU ${numericSize} sedang habis.`, 'error');
+        return;
+      }
+
+      const existingIdx = appState.cart.findIndex(
+        item => item.productId === productId && item.size === numericSize
+      );
+
+      if (existingIdx > -1) {
+        if (appState.cart[existingIdx].qty + 1 > availableStock) {
+          showToast(`Maksimal stok tersedia untuk EU ${numericSize} adalah ${availableStock} pasang.`, 'error');
+          return;
+        }
+        appState.cart[existingIdx].qty += 1;
+      } else {
+        appState.cart.push({
+          productId: prod.id,
+          name: prod.name,
+          sku: prod.sku,
+          category: prod.category,
+          price: prod.price,
+          image: prod.image,
+          size: numericSize,
+          qty: 1
+        });
+      }
+
+      appState.activeProductModalId = null;
+      appState.cartOpen = true;
+      showToast(`${prod.name} (EU ${numericSize}) ditambahkan ke keranjang.`);
+      renderApp();
+    }
+
+    function updateCartQty(index, delta) {
+      const item = appState.cart[index];
+      if (!item) return;
+      const prod = appState.db.products.find(p => p.id === item.productId);
+      const maxStock = prod ? Number(prod.stock[item.size] || 0) : 99;
+
+      const nextQty = item.qty + delta;
+      if (nextQty <= 0) {
+        appState.cart.splice(index, 1);
+      } else if (nextQty > maxStock) {
+        showToast(`Stok tersisa hanya ${maxStock} pasang untuk ukuran ini.`, 'error');
+        return;
+      } else {
+        item.qty = nextQty;
+      }
+      renderApp();
+    }
+
+    function removeCartItem(index) {
+      appState.cart.splice(index, 1);
+      renderApp();
+    }
+
+    function getCartTotals() {
+      const totalItems = appState.cart.reduce((sum, item) => sum + item.qty, 0);
+      const subtotal = appState.cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+      return { totalItems, subtotal };
+    }
+
+    function openCheckoutModal() {
+      if (appState.cart.length === 0) {
+        showToast('Keranjang belanja Anda masih kosong.', 'error');
+        return;
+      }
+      appState.cartOpen = false;
+      appState.checkoutReceipt = null;
+      appState.checkoutOpen = true;
+      renderApp();
+    }
+
+    function closeCheckoutModal() {
+      appState.checkoutOpen = false;
+      appState.checkoutReceipt = null;
+      renderApp();
+    }
+
+    // Submit Checkout -> Update Stok, Tambah Order, Update/Tambah CRM Customer
+    function handleCheckoutSubmit(event) {
+      event.preventDefault();
+      const form = event.target;
+      const fullName = form.fullName.value.trim();
+      const email = form.email.value.trim().toLowerCase();
+      const phone = form.phone.value.trim();
+      const city = form.city.value.trim();
+      const address = form.address.value.trim();
+      const shippingMethod = form.shippingMethod.value;
+      const paymentMethod = form.paymentMethod.value;
+      const subscribeNewsletter = form.subscribeNewsletter.checked;
+
+      if (!fullName || !email || !phone || !address) {
+        showToast('Mohon lengkapi seluruh kolom pengiriman.', 'error');
+        return;
+      }
+
+      // 1. Validasi & kurangi stok secara atomik
+      for (const item of appState.cart) {
+        const prod = appState.db.products.find(p => p.id === item.productId);
+        if (!prod || (prod.stock[item.size] || 0) < item.qty) {
+          showToast(`Stok ${item.name} (EU ${item.size}) tidak mencukupi.`, 'error');
+          return;
+        }
+      }
+
+      appState.cart.forEach(item => {
+        const prod = appState.db.products.find(p => p.id === item.productId);
+        prod.stock[item.size] = Math.max(0, Number(prod.stock[item.size]) - item.qty);
+        prod.soldCount = Number(prod.soldCount || 0) + item.qty;
+      });
+
+      // 2. Buat objek Order baru
+      const { subtotal, totalItems } = getCartTotals();
+      const shippingCost = shippingMethod.includes('Instant') ? 45000 : 0;
+      const grandTotal = subtotal + shippingCost;
+      const now = new Date();
+      const dateStr = now.toISOString().slice(0, 10) + ' ' + now.toTimeString().slice(0, 5);
+      const invoiceId = `INV-${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}-${Math.floor(100 + Math.random() * 899)}`;
+
+      const newOrder = {
+        id: invoiceId,
+        date: dateStr,
+        customerEmail: email,
+        customerName: fullName,
+        customerPhone: phone,
+        address: `${address}, ${city}`,
+        shippingMethod,
+        paymentMethod,
+        status: 'Diproses',
+        items: appState.cart.map(c => ({
+          productId: c.productId,
+          name: c.name,
+          sku: c.sku,
+          size: c.size,
+          qty: c.qty,
+          price: c.price
+        })),
+        total: grandTotal
+      };
+
+      appState.db.orders.unshift(newOrder);
+
+      // 3. Update / Buat profil pelanggan di CRM
+      const existingCust = appState.db.customers.find(c => c.email.toLowerCase() === email);
+      if (existingCust) {
+        existingCust.name = fullName;
+        existingCust.phone = phone;
+        if (city) existingCust.city = city;
+        if (subscribeNewsletter) existingCust.newsletter = true;
+      } else {
+        appState.db.customers.unshift({
+          id: 'cust-' + Date.now(),
+          name: fullName,
+          email,
+          phone,
+          city: city || 'Indonesia',
+          newsletter: subscribeNewsletter,
+          joinedAt: now.toISOString().slice(0, 10)
+        });
+      }
+
+      // 4. Sinkronisasi Newsletter jika dicentang
+      if (subscribeNewsletter) {
+        const existsSub = appState.db.newsletterSubscribers.some(s => s.email.toLowerCase() === email);
+        if (!existsSub) {
+          appState.db.newsletterSubscribers.unshift({
+            email,
+            subscribedAt: now.toISOString().slice(0, 10),
+            source: 'Checkout'
+          });
+        }
+      }
+
+      // 5. Tambahkan ke grafik penjualan hari terakhir
+      const lastBar = appState.db.salesSeries.weekly[appState.db.salesSeries.weekly.length - 1];
+      if (lastBar) {
+        lastBar.revenue += grandTotal;
+        lastBar.units += totalItems;
+      }
+
+      saveDatabase();
+      appState.cart = [];
+      appState.checkoutReceipt = newOrder;
+      showToast(`Pesanan ${invoiceId} berhasil dibuat!`);
+      renderApp();
+    }
+
+    // Newsletter Sign-up di Footer -> Real-time ke CRM
+    function handleFooterNewsletter(event) {
+      event.preventDefault();
+      const input = event.target.querySelector('input[name="newsletterEmail"]');
+      const email = (input.value || '').trim().toLowerCase();
+      if (!email || !email.includes('@')) {
+        showToast('Masukkan alamat email yang valid.', 'error');
+        return;
+      }
+
+      const alreadySub = appState.db.newsletterSubscribers.some(s => s.email.toLowerCase() === email);
+      if (alreadySub) {
+        showToast('Email Anda sudah terdaftar dalam buletin editorial kami.');
+        input.value = '';
+        return;
+      }
+
+      const today = new Date().toISOString().slice(0, 10);
+      appState.db.newsletterSubscribers.unshift({
+        email,
+        subscribedAt: today,
+        source: 'Footer'
+      });
+
+      const cust = appState.db.customers.find(c => c.email.toLowerCase() === email);
+      if (cust) {
+        cust.newsletter = true;
+      }
+
+      saveDatabase();
+      input.value = '';
+      showToast('Terima kasih. Email Anda telah ditambahkan ke daftar Newsletter.');
+      renderApp();
+    }
+
+    /**
+     * =========================================================================
+     * ADMIN DASHBOARD & CRM LOGIC
+     * =========================================================================
+     */
+
+    function handleAdminLogin(event) {
+      event.preventDefault();
+      const email = event.target.adminEmail.value.trim();
+      const password = event.target.adminPassword.value.trim();
+
+      if (email === 'admin@monolith.id' && password === 'admin123') {
+        appState.isAdminAuthenticated = true;
+        sessionStorage.setItem('monolith_admin_auth', 'true');
+        showToast('Selamat datang kembali, Administrator.');
+        renderApp();
+      } else {
+        showToast('Kredensial tidak valid. Gunakan akun demo yang tersedia.', 'error');
+      }
+    }
+
+    function fillDemoCredentials() {
+      const emailEl = document.getElementById('adminEmail');
+      const passEl = document.getElementById('adminPassword');
+      if (emailEl && passEl) {
+        emailEl.value = 'admin@monolith.id';
+        passEl.value = 'admin123';
+      }
+    }
+
+    function handleAdminLogout() {
+      appState.isAdminAuthenticated = false;
+      sessionStorage.removeItem('monolith_admin_auth');
+      showToast('Anda telah keluar dari Admin Portal.');
+      renderApp();
+    }
+
+    function updateOrderStatus(orderId, newStatus) {
+      const order = appState.db.orders.find(o => o.id === orderId);
+      if (!order) return;
+      order.status = newStatus;
+      saveDatabase();
+      showToast(`Status pesanan ${orderId} diperbarui menjadi "${newStatus}".`);
+      renderApp();
+    }
+
+    // Export CSV Database Pelanggan & Newsletter
+    function exportCRMToCSV() {
+      const headers = [
+        'Tipe Data',
+        'Nama Pelanggan',
+        'Email',
+        'Nomor Kontak',
+        'Kota',
+        'Jumlah Transaksi',
+        'Total Belanja (IDR)',
+        'Status Newsletter',
+        'Tanggal Bergabung'
+      ];
+
+      const rows = [];
+      const seenEmails = new Set();
+
+      // Masukkan seluruh data pelanggan
+      appState.db.customers.forEach(cust => {
+        const stats = getCustomerStats(cust.email);
+        seenEmails.add(cust.email.toLowerCase());
+        rows.push([
+          'Pelanggan',
+          `"${cust.name.replace(/"/g, '""')}"`,
+          cust.email,
+          `"${cust.phone}"`,
+          `"${cust.city || '-'}"`,
+          stats.orderCount,
+          stats.totalSpent,
+          cust.newsletter ? 'Subscribed' : 'Tidak',
+          cust.joinedAt
+        ]);
+      });
+
+      // Masukkan subscriber newsletter yang belum pernah bertransaksi
+      appState.db.newsletterSubscribers.forEach(sub => {
+        if (!seenEmails.has(sub.email.toLowerCase())) {
+          rows.push([
+            'Newsletter Only',
+            '"Subscriber Buletin"',
+            sub.email,
+            '"-"',
+            '"-"',
+            0,
+            0,
+            'Subscribed',
+            sub.subscribedAt
+          ]);
+        }
+      });
+
+      const csvContent = '\uFEFF' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', `MONOLITH_CRM_Database_${new Date().toISOString().slice(0, 10)}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      showToast('File CSV CRM Pelanggan & Newsletter berhasil diunduh.');
+    }
+
+    // Modal Tambah / Edit Produk
+    function openProductEditor(mode, productId = null) {
+      if (mode === 'create') {
+        appState.productEditorModal = {
+          mode: 'create',
+          product: {
+            id: 'prod-' + Date.now(),
+            sku: 'MNL-NEW-' + Math.floor(100 + Math.random() * 899),
+            name: '',
+            category: 'Running',
+            price: 2590000,
+            badge: 'NEW',
+            weight: '225g (EU 42)',
+            drop: '6 mm',
+            upper: 'Engineered Technical Mesh',
+            midsole: 'Nitrogen-Infused EVA',
+            colorway: 'Pure White / Slate',
+            description: 'Siluet sepatu performa minimalis dengan bantalan responsif dan struktur ringan untuk mobilitas harian.',
+            image: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=1000&q=80',
+            stock: { 39: 5, 40: 5, 41: 5, 42: 5, 43: 5, 44: 5 },
+            soldCount: 0,
+            createdAt: new Date().toISOString().slice(0, 10)
+          }
+        };
+      } else {
+        const existing = appState.db.products.find(p => p.id === productId);
+        if (!existing) return;
+        appState.productEditorModal = {
+          mode: 'edit',
+          product: JSON.parse(JSON.stringify(existing))
+        };
+      }
+      renderApp();
+    }
+
+    function closeProductEditor() {
+      appState.productEditorModal = null;
+      renderApp();
+    }
+
+    function handleSaveProduct(event) {
+      event.preventDefault();
+      const form = event.target;
+      const mode = appState.productEditorModal.mode;
+      const baseProd = appState.productEditorModal.product;
+
+      const updatedProduct = {
+        ...baseProd,
+        name: form.prodName.value.trim(),
+        sku: form.prodSku.value.trim().toUpperCase(),
+        category: form.prodCategory.value,
+        price: Math.max(0, Number(form.prodPrice.value)),
+        badge: form.prodBadge.value,
+        weight: form.prodWeight.value.trim() || '230g (EU 42)',
+        drop: form.prodDrop.value.trim() || '6 mm',
+        upper: form.prodUpper.value.trim() || 'Technical Mesh',
+        colorway: form.prodColorway.value.trim() || 'Monochrome',
+        image: form.prodImage.value.trim() || baseProd.image,
+        description: form.prodDescription.value.trim(),
+        stock: {
+          39: Math.max(0, Number(form.stock39.value || 0)),
+          40: Math.max(0, Number(form.stock40.value || 0)),
+          41: Math.max(0, Number(form.stock41.value || 0)),
+          42: Math.max(0, Number(form.stock42.value || 0)),
+          43: Math.max(0, Number(form.stock43.value || 0)),
+          44: Math.max(0, Number(form.stock44.value || 0))
+        }
+      };
+      updatedProduct.gallery = [updatedProduct.image];
+
+      if (mode === 'create') {
+        appState.db.products.unshift(updatedProduct);
+        showToast(`Produk baru "${updatedProduct.name}" berhasil ditambahkan ke katalog.`);
+      } else {
+        const idx = appState.db.products.findIndex(p => p.id === updatedProduct.id);
+        if (idx > -1) {
+          appState.db.products[idx] = updatedProduct;
+        }
+        showToast(`Perubahan stok & detail "${updatedProduct.name}" disimpan.`);
+      }
+
+      saveDatabase();
+      appState.productEditorModal = null;
+      renderApp();
+    }
+
+    function resetDemoDatabase() {
+      appState.db = JSON.parse(JSON.stringify(INITIAL_DATA));
+      appState.cart = [];
+      appState.confirmResetOpen = false;
+      saveDatabase();
+      showToast('Seluruh data demo berhasil dikembalikan ke pengaturan awal.');
+      renderApp();
+    }
+
+    /**
+     * =========================================================================
+     * RENDERING COMPONENTS — STOREFRONT
+     * =========================================================================
+     */
+
+    function getFilteredProducts() {
+      let list = [...appState.db.products];
+
+      // Filter Kategori
+      if (appState.selectedCategory !== 'Semua') {
+        list = list.filter(p => p.category === appState.selectedCategory);
+      }
+
+      // Filter Ukuran EU yang tersedia
+      if (appState.selectedSize !== 'Semua') {
+        const sz = Number(appState.selectedSize);
+        list = list.filter(p => Number(p.stock[sz] || 0) > 0);
+      }
+
+      // Filter Pencarian
+      if (appState.searchQuery.trim() !== '') {
+        const q = appState.searchQuery.toLowerCase();
+        list = list.filter(
+          p =>
+            p.name.toLowerCase().includes(q) ||
+            p.sku.toLowerCase().includes(q) ||
+            p.category.toLowerCase().includes(q) ||
+            p.colorway.toLowerCase().includes(q)
+        );
+      }
+
+      // Urutkan
+      switch (appState.sortBy) {
+        case 'price-asc':
+          list.sort((a, b) => a.price - b.price);
+          break;
+        case 'price-desc':
+          list.sort((a, b) => b.price - a.price);
+          break;
+        case 'bestseller':
+          list.sort((a, b) => (b.soldCount || 0) - (a.soldCount || 0));
+          break;
+        default:
+          // Terbaru / Featured
+          break;
+      }
+
+      return list;
+    }
+
+    function renderStorefrontHeader() {
+      const { totalItems } = getCartTotals();
+      const categories = ['Semua', 'Running', 'Lifestyle', 'Studio'];
+
+      return `
+        <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#E2E2E2]">
+          <!-- Top Announcement Bar -->
+          <div class="bg-[#111111] text-white text-[11px] tracking-tech uppercase py-2 px-4 text-center">
+            GRATIS PENGIRIMAN EKSPRES KE SELURUH INDONESIA UNTUK PESANAN DI ATAS RP 2.000.000
+          </div>
+
+          <div class="max-w-[1440px] mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-4">
+            <!-- Brand Wordmark -->
+            <div class="flex items-center gap-8">
+              <button onclick="appState.selectedCategory='Semua'; navigateTo('storefront')" class="text-left focus:outline-none group">
+                <span class="font-bold text-lg sm:text-xl tracking-editorial text-[#111111] block leading-none">
+                  MONOLITH<span class="font-light text-[#666666]">/FOOTWEAR</span>
+                </span>
+              </button>
+
+              <!-- Desktop Category Nav -->
+              <nav class="hidden md:flex items-center gap-6">
+                ${categories.map(cat => `
+                  <button
+                    onclick="appState.selectedCategory='${cat}'; document.getElementById('katalog-section')?.scrollIntoView({behavior:'smooth'}); renderApp();"
+                    class="text-xs uppercase tracking-tech py-1 transition-colors border-b ${
+                      appState.selectedCategory === cat
+                        ? 'border-[#111111] text-[#111111] font-semibold'
+                        : 'border-transparent text-[#666666] hover:text-[#111111]'
+                    }"
+                  >
+                    ${cat}
+                  </button>
+                `).join('')}
+              </nav>
+            </div>
+
+            <!-- Right Actions -->
+            <div class="flex items-center gap-2 sm:gap-4">
+              <!-- Search Toggle -->
+              <button
+                onclick="appState.searchOpen = !appState.searchOpen; renderApp();"
+                class="p-2.5 text-[#111111] hover:bg-[#F7F7F7] transition-colors flex items-center gap-2"
+                title="Cari Sepatu"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                  <circle cx="11" cy="11" r="7"></circle>
+                  <path d="M20 20l-3.5-3.5"></path>
+                </svg>
+                <span class="hidden lg:inline text-xs text-[#666666]">Cari</span>
+              </button>
+
+              <!-- Admin Portal Switch -->
+              <button
+                onclick="navigateTo('admin')"
+                class="px-3 py-2 border border-[#E2E2E2] hover:border-[#111111] text-[11px] uppercase tracking-tech font-medium text-[#111111] transition-colors flex items-center gap-1.5"
+              >
+                <span class="w-1.5 h-1.5 rounded-full bg-[#111111]"></span>
+                <span>Admin Portal</span>
+              </button>
+
+              <!-- Cart Button -->
+              <button
+                onclick="appState.cartOpen = true; renderApp();"
+                class="relative px-3.5 py-2 bg-[#111111] text-white hover:bg-[#2a2a2a] transition-colors flex items-center gap-2 text-xs uppercase tracking-tech"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                  <path d="M6 7h12l1 13H5L6 7z"></path>
+                  <path d="M9 7V5a3 3 0 016 0v2"></path>
+                </svg>
+                <span class="hidden sm:inline">Tas</span>
+                <span class="font-semibold">(${totalItems})</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Expandable Search Bar -->
+          ${appState.searchOpen ? `
+            <div class="border-t border-[#E2E2E2] bg-[#F7F7F7] px-4 sm:px-8 py-3 animate-fade">
+              <div class="max-w-[1440px] mx-auto flex items-center gap-3">
+                <svg class="w-4 h-4 text-[#666666]" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                  <circle cx="11" cy="11" r="7"></circle>
+                  <path d="M20 20l-3.5-3.5"></path>
+                </svg>
+                <input
+                  type="text"
+                  value="${appState.searchQuery}"
+                  oninput="appState.searchQuery = this.value; renderApp();"
+                  placeholder="Cari model sepatu, SKU (mis. MNL-RUN-001), atau kategori..."
+                  class="w-full bg-transparent text-sm text-[#111111] placeholder-[#666666] focus:outline-none"
+                  autofocus
+                />
+                ${appState.searchQuery ? `
+                  <button onclick="appState.searchQuery=''; renderApp();" class="text-xs uppercase tracking-tech text-[#666666] hover:text-[#111111]">Reset</button>
+                ` : ''}
+                <button onclick="appState.searchOpen=false; renderApp();" class="text-lg text-[#666666] hover:text-[#111111] px-2">&times;</button>
+              </div>
+            </div>
+          ` : ''}
+        </header>
+      `;
+    }
+
+    function renderHeroSection() {
+      return `
+        <section class="border-b border-[#E2E2E2] bg-[#F7F7F7]">
+          <div class="max-w-[1440px] mx-auto grid grid-cols-1 lg:grid-cols-12">
+            <!-- Left Editorial Copy -->
+            <div class="lg:col-span-6 p-8 sm:p-12 lg:p-20 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-[#E2E2E2]">
+              <div>
+                <div class="inline-flex items-center gap-2 px-3 py-1 border border-[#E2E2E2] bg-white text-[11px] uppercase tracking-tech text-[#666666] mb-8">
+                  <span>KOLEKSI MUSIM 04 // 2026</span>
+                </div>
+                <h1 class="text-4xl sm:text-6xl xl:text-[68px] font-semibold tracking-editorial leading-[0.98] text-[#111111] mb-6">
+                  ENGINEERED FOR QUIET VELOCITY.
+                </h1>
+                <p class="text-sm sm:text-base text-[#666666] max-w-md leading-relaxed mb-10">
+                  Eksplorasi presisi biomekanika dan estetika arsitektural monokrom. Dirancang ringan untuk transisi mulus antara lintasan lari dan ruang urban modern.
+                </p>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-4">
+                <button
+                  onclick="document.getElementById('katalog-section').scrollIntoView({behavior:'smooth'})"
+                  class="px-7 py-4 bg-[#111111] text-white text-xs uppercase tracking-tech font-medium hover:bg-[#2b2b2b] transition-colors"
+                >
+                  Jelajahi Koleksi &rarr;
+                </button>
+                <button
+                  onclick="openProductModal('prod-04')"
+                  class="px-7 py-4 bg-white border border-[#E2E2E2] hover:border-[#111111] text-[#111111] text-xs uppercase tracking-tech font-medium transition-colors"
+                >
+                  Lihat Veloce Carbon
+                </button>
+              </div>
+            </div>
+
+            <!-- Right Editorial Visual -->
+            <div class="lg:col-span-6 relative min-h-[380px] sm:min-h-[520px] bg-[#EFEFEF] overflow-hidden flex items-center justify-center group">
+              <img
+                src="https://images.unsplash.com/photo-1608231387042-66d1773070a5?auto=format&fit=crop&w=1400&q=85"
+                alt="Monolith Footwear Editorial Campaign"
+                onerror="this.onerror=null; this.src=getShoeSvgDataUri('AEROFORM 01 // EDITION', 1);"
+                class="w-full h-full object-cover grayscale contrast-110 group-hover:scale-[1.02] transition-transform duration-700"
+              />
+              <!-- Technical Spec Overlay -->
+              <div class="absolute bottom-5 left-5 right-5 sm:left-8 sm:right-8 bg-white/95 backdrop-blur-sm border border-[#E2E2E2] p-4 flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <span class="text-[10px] uppercase tracking-tech text-[#666666] block">FEATURED SILHOUETTE</span>
+                  <span class="text-sm font-semibold text-[#111111]">AEROFORM 01 — NITROGEN CORE</span>
+                </div>
+                <div class="flex items-center gap-6 text-xs">
+                  <div>
+                    <span class="text-[10px] uppercase tracking-tech text-[#666666] block">BOBOT</span>
+                    <span class="font-medium">218 GRAM</span>
+                  </div>
+                  <div>
+                    <span class="text-[10px] uppercase tracking-tech text-[#666666] block">DROP</span>
+                    <span class="font-medium">6.0 MM</span>
+                  </div>
+                  <button
+                    onclick="openProductModal('prod-01')"
+                    class="px-3.5 py-2 bg-[#111111] text-white text-[11px] uppercase tracking-tech hover:bg-[#333333]"
+                  >
+                    Detail
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    function renderCatalogSection() {
+      const products = getFilteredProducts();
+      const categories = ['Semua', 'Running', 'Lifestyle', 'Studio'];
+      const sizes = ['Semua', 39, 40, 41, 42, 43, 44];
+
+      return `
+        <section id="katalog-section" class="max-w-[1440px] mx-auto px-4 sm:px-8 py-14 sm:py-20">
+          <!-- Section Header -->
+          <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-8 border-b border-[#E2E2E2]">
+            <div>
+              <span class="text-[11px] uppercase tracking-tech text-[#666666] block mb-2">KATALOG PRODUK // ${products.length} SILUET</span>
+              <h2 class="text-2xl sm:text-4xl font-semibold tracking-editorial text-[#111111]">
+                ARSIP ALAS KAKI KONTEMPORER
+              </h2>
+            </div>
+
+            <!-- Sort Dropdown -->
+            <div class="flex items-center gap-3">
+              <label for="sort-select" class="text-[11px] uppercase tracking-tech text-[#666666]">Urutkan:</label>
+              <select
+                id="sort-select"
+                onchange="appState.sortBy = this.value; renderApp();"
+                class="bg-[#F7F7F7] border border-[#E2E2E2] px-3.5 py-2 text-xs text-[#111111] focus:outline-none focus:border-[#111111]"
+              >
+                <option value="featured" ${appState.sortBy === 'featured' ? 'selected' : ''}>Terbaru / Kurasi</option>
+                <option value="bestseller" ${appState.sortBy === 'bestseller' ? 'selected' : ''}>Terlaris</option>
+                <option value="price-asc" ${appState.sortBy === 'price-asc' ? 'selected' : ''}>Harga: Terendah ke Tertinggi</option>
+                <option value="price-desc" ${appState.sortBy === 'price-desc' ? 'selected' : ''}>Harga: Tertinggi ke Terendah</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Filter Toolbar (Kategori & Ukuran EU) -->
+          <div class="py-6 border-b border-[#E2E2E2] flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+            <!-- Category Pills -->
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-[11px] uppercase tracking-tech text-[#666666] mr-2">Kategori:</span>
+              ${categories.map(cat => `
+                <button
+                  onclick="appState.selectedCategory = '${cat}'; renderApp();"
+                  class="px-4 py-2 text-xs uppercase tracking-tech transition-colors border ${
+                    appState.selectedCategory === cat
+                      ? 'bg-[#111111] text-white border-[#111111]'
+                      : 'bg-white text-[#666666] border-[#E2E2E2] hover:border-[#111111] hover:text-[#111111]'
+                  }"
+                >
+                  ${cat}
+                </button>
+              `).join('')}
+            </div>
+
+            <!-- EU Size Filter -->
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-[11px] uppercase tracking-tech text-[#666666] mr-2">Ukuran EU:</span>
+              ${sizes.map(sz => `
+                <button
+                  onclick="appState.selectedSize = '${sz}'; renderApp();"
+                  class="min-w-[40px] h-9 px-2.5 text-xs font-medium transition-colors border ${
+                    String(appState.selectedSize) === String(sz)
+                      ? 'bg-[#111111] text-white border-[#111111]'
+                      : 'bg-[#F7F7F7] text-[#111111] border-[#E2E2E2] hover:border-[#111111]'
+                  }"
+                >
+                  ${sz}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Product Grid -->
+          ${products.length === 0 ? `
+            <div class="py-24 text-center border-b border-[#E2E2E2]">
+              <p class="text-sm text-[#666666] mb-4">Tidak ada sepatu yang sesuai dengan kombinasi filter saat ini.</p>
+              <button
+                onclick="appState.selectedCategory='Semua'; appState.selectedSize='Semua'; appState.searchQuery=''; renderApp();"
+                class="px-5 py-2.5 bg-[#111111] text-white text-xs uppercase tracking-tech"
+              >
+                Reset Semua Filter
+              </button>
+            </div>
+          ` : `
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 border-l border-[#E2E2E2]">
+              ${products.map((prod, idx) => {
+                const totalStock = getTotalStock(prod);
+                const availableSizes = [39, 40, 41, 42, 43, 44];
+                return `
+                  <article class="group border-r border-b border-[#E2E2E2] bg-white flex flex-col justify-between transition-colors hover:bg-[#FAFAFA]">
+                    <div>
+                      <!-- Image Container -->
+                      <div
+                        onclick="openProductModal('${prod.id}')"
+                        class="relative aspect-[4/3] bg-[#F7F7F7] overflow-hidden cursor-pointer border-b border-[#E2E2E2]"
+                      >
+                        <img
+                          src="${prod.image}"
+                          alt="${prod.name}"
+                          onerror="this.onerror=null; this.src=getShoeSvgDataUri('${prod.name}', ${idx});"
+                          class="w-full h-full object-cover grayscale contrast-105 group-hover:scale-105 transition-transform duration-500"
+                        />
+
+                        <!-- Top Badges -->
+                        <div class="absolute top-3.5 left-3.5 flex items-center gap-2">
+                          ${totalStock === 0 ? `
+                            <span class="px-2.5 py-1 bg-[#111111] text-white text-[10px] uppercase tracking-tech font-medium">SOLD OUT</span>
+                          ` : prod.badge ? `
+                            <span class="px-2.5 py-1 ${prod.badge === 'LOW STOCK' ? 'bg-[#111111] text-white' : 'bg-white text-[#111111] border border-[#E2E2E2]'} text-[10px] uppercase tracking-tech font-semibold">
+                              ${prod.badge}
+                            </span>
+                          ` : ''}
+                        </div>
+
+                        <span class="absolute top-3.5 right-3.5 text-[10px] uppercase tracking-tech text-[#666666] bg-white/90 px-2 py-0.5 border border-[#E2E2E2]">
+                          ${prod.sku}
+                        </span>
+                      </div>
+
+                      <!-- Product Info -->
+                      <div class="p-6">
+                        <div class="flex items-start justify-between gap-4 mb-1.5">
+                          <div>
+                            <span class="text-[11px] uppercase tracking-tech text-[#666666] block mb-1">${prod.category} // ${prod.colorway}</span>
+                            <h3
+                              onclick="openProductModal('${prod.id}')"
+                              class="text-lg font-semibold tracking-editorial text-[#111111] cursor-pointer group-hover:underline"
+                            >
+                              ${prod.name}
+                            </h3>
+                          </div>
+                          <span class="text-sm font-semibold text-[#111111] whitespace-nowrap">
+                            ${formatIDR(prod.price)}
+                          </span>
+                        </div>
+
+                        <p class="text-xs text-[#666666] line-clamp-2 leading-relaxed mt-2 mb-5">
+                          ${prod.description}
+                        </p>
+
+                        <!-- Available EU Sizes Indicator -->
+                        <div>
+                          <span class="text-[10px] uppercase tracking-tech text-[#666666] block mb-2">Ketersediaan Ukuran (EU):</span>
+                          <div class="flex flex-wrap gap-1.5">
+                            ${availableSizes.map(sz => {
+                              const qty = Number(prod.stock[sz] || 0);
+                              return `
+                                <span
+                                  class="text-[11px] px-2 py-0.5 border ${
+                                    qty > 0
+                                      ? 'border-[#E2E2E2] text-[#111111] bg-white'
+                                      : 'border-[#F0F0F0] text-[#BBBBBB] line-through bg-[#F7F7F7]'
+                                  }"
+                                  title="${qty > 0 ? `Stok tersedia: ${qty}` : 'Stok habis'}"
+                                >
+                                  ${sz}
+                                </span>
+                              `;
+                            }).join('')}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- Card Action Footer -->
+                    <div class="px-6 pb-6 pt-2 flex items-center gap-2">
+                      <button
+                        onclick="openProductModal('${prod.id}')"
+                        class="w-full py-3 px-4 border border-[#111111] bg-white text-[#111111] hover:bg-[#111111] hover:text-white transition-colors text-xs uppercase tracking-tech font-medium"
+                      >
+                        Pilih Ukuran & Detail
+                      </button>
+                    </div>
+                  </article>
+                `;
+              }).join('')}
+            </div>
+          `}
+        </section>
+      `;
+    }
+
+    function renderEditorialManifestoBanner() {
+      return `
+        <section class="border-t border-b border-[#E2E2E2] bg-[#F7F7F7]">
+          <div class="max-w-[1440px] mx-auto grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[#E2E2E2]">
+            <div class="p-8 sm:p-12">
+              <span class="text-[11px] uppercase tracking-tech text-[#666666] block mb-3">01 // BIOMEKANIKA</span>
+              <h3 class="text-lg font-semibold tracking-editorial mb-2">Bantalan Nitrogen Presisi</h3>
+              <p class="text-xs text-[#666666] leading-relaxed">
+                Setiap midsole dikalibrasi untuk meredam benturan vertikal sekaligus mengembalikan energi secara proporsional tanpa bobot berlebih.
+              </p>
+            </div>
+            <div class="p-8 sm:p-12">
+              <span class="text-[11px] uppercase tracking-tech text-[#666666] block mb-3">02 // MATERIALITAS</span>
+              <h3 class="text-lg font-semibold tracking-editorial mb-2">Konstruksi Monokrom Tahan Lama</h3>
+              <p class="text-xs text-[#666666] leading-relaxed">
+                Menggunakan rajutan sirkular daur ulang, kulit anak sapi full-grain, dan membran kedap cuaca yang dirancang melampaui tren musiman.
+              </p>
+            </div>
+            <div class="p-8 sm:p-12">
+              <span class="text-[11px] uppercase tracking-tech text-[#666666] block mb-3">03 // GARANSI UJI COBA</span>
+              <h3 class="text-lg font-semibold tracking-editorial mb-2">30 Hari Penukaran Ukuran</h3>
+              <p class="text-xs text-[#666666] leading-relaxed">
+                Nikmati kemudahan penukaran ukuran EU secara gratis untuk memastikan kesesuaian anatomis yang sempurna di kaki Anda.
+              </p>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    function renderStorefrontFooter() {
+      return `
+        <footer class="bg-[#111111] text-white mt-auto">
+          <div class="max-w-[1440px] mx-auto px-4 sm:px-8 py-16 grid grid-cols-1 lg:grid-cols-12 gap-12 border-b border-[#262626]">
+            <!-- Brand & Newsletter -->
+            <div class="lg:col-span-6">
+              <span class="font-bold text-xl tracking-editorial block mb-3">
+                MONOLITH<span class="font-light text-[#888888]">/FOOTWEAR</span>
+              </span>
+              <p class="text-xs text-[#999999] max-w-md leading-relaxed mb-8">
+                Bergabunglah dengan buletin editorial kami untuk mendapatkan akses awal rilis edisi terbatas, riset material, dan undangan sesi lari komunitas.
+              </p>
+
+              <!-- Interactive Newsletter Form (Synced to Admin CRM) -->
+              <form onsubmit="handleFooterNewsletter(event)" class="max-w-md">
+                <label class="text-[10px] uppercase tracking-tech text-[#888888] block mb-2">
+                  BERLANGGANAN NEWSLETTER (TERHUBUNG KE CRM)
+                </label>
+                <div class="flex border border-[#333333] focus-within:border-white transition-colors">
+                  <input
+                    type="email"
+                    name="newsletterEmail"
+                    required
+                    placeholder="nama@email.com"
+                    class="w-full bg-transparent px-4 py-3 text-xs text-white placeholder-[#666666] focus:outline-none"
+                  />
+                  <button
+                    type="submit"
+                    class="px-6 py-3 bg-white text-[#111111] text-xs uppercase tracking-tech font-semibold hover:bg-[#E2E2E2] transition-colors whitespace-nowrap"
+                  >
+                    Daftar
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            <!-- Navigation Columns -->
+            <div class="lg:col-span-6 grid grid-cols-2 sm:grid-cols-3 gap-8 text-xs">
+              <div>
+                <span class="text-[10px] uppercase tracking-tech text-[#888888] block mb-4">KOLEKSI</span>
+                <ul class="space-y-2.5 text-[#CCCCCC]">
+                  <li><button onclick="appState.selectedCategory='Running'; document.getElementById('katalog-section')?.scrollIntoView({behavior:'smooth'}); renderApp();" class="hover:text-white">Performance Running</button></li>
+                  <li><button onclick="appState.selectedCategory='Lifestyle'; document.getElementById('katalog-section')?.scrollIntoView({behavior:'smooth'}); renderApp();" class="hover:text-white">Architectural Lifestyle</button></li>
+                  <li><button onclick="appState.selectedCategory='Studio'; document.getElementById('katalog-section')?.scrollIntoView({behavior:'smooth'}); renderApp();" class="hover:text-white">All-Weather Studio</button></li>
+                </ul>
+              </div>
+              <div>
+                <span class="text-[10px] uppercase tracking-tech text-[#888888] block mb-4">LAYANAN KLIEN</span>
+                <ul class="space-y-2.5 text-[#CCCCCC]">
+                  <li>Panduan Ukuran EU</li>
+                  <li>Pengiriman & Pengembalian</li>
+                  <li>Perawatan Material</li>
+                </ul>
+              </div>
+              <div>
+                <span class="text-[10px] uppercase tracking-tech text-[#888888] block mb-4">INTERNAL</span>
+                <ul class="space-y-2.5 text-[#CCCCCC]">
+                  <li>
+                    <button onclick="navigateTo('admin')" class="underline hover:text-white text-left">
+                      Masuk Admin & CRM (/admin)
+                    </button>
+                  </li>
+                  <li>Jakarta — Bandung — Bali</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <div class="max-w-[1440px] mx-auto px-4 sm:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-[#777777]">
+            <span>&copy; 2026 MONOLITH FOOTWEAR STUDIO. SELURUH HAK CIPTA DILINDUNGI.</span>
+            <span class="uppercase tracking-tech">DESIGNED IN MONOCHROME</span>
+          </div>
+        </footer>
+      `;
+    }
+
+    // Modal Detail Produk Interaktif
+    function renderProductDetailModal() {
+      if (!appState.activeProductModalId) return '';
+      const prod = appState.db.products.find(p => p.id === appState.activeProductModalId);
+      if (!prod) return '';
+
+      const gallery = prod.gallery && prod.gallery.length ? prod.gallery : [prod.image];
+      const activeImg = gallery[appState.activeGalleryIdx] || prod.image;
+      const sizes = [39, 40, 41, 42, 43, 44];
+      const selectedStock = appState.selectedModalSize ? Number(prod.stock[appState.selectedModalSize] || 0) : 0;
+
+      return `
+        <div class="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 overflow-y-auto" onclick="if(event.target===this) closeProductModal()">
+          <div class="bg-white border border-[#111111] max-w-4xl w-full overflow-hidden animate-fade my-auto">
+            <!-- Modal Header -->
+            <div class="px-6 py-4 border-b border-[#E2E2E2] flex items-center justify-between bg-[#F7F7F7]">
+              <span class="text-[11px] uppercase tracking-tech text-[#666666]">SPESIFIKASI PRODUK // ${prod.sku}</span>
+              <button onclick="closeProductModal()" class="text-xl leading-none text-[#111111] hover:opacity-60 px-2">&times;</button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-12">
+              <!-- Left Image & Gallery -->
+              <div class="md:col-span-6 bg-[#F7F7F7] border-b md:border-b-0 md:border-r border-[#E2E2E2] flex flex-col justify-between">
+                <div class="aspect-square overflow-hidden relative">
+                  <img
+                    src="${activeImg}"
+                    alt="${prod.name}"
+                    onerror="this.onerror=null; this.src=getShoeSvgDataUri('${prod.name}', 2);"
+                    class="w-full h-full object-cover grayscale contrast-105"
+                  />
+                </div>
+                ${gallery.length > 1 ? `
+                  <div class="p-3 border-t border-[#E2E2E2] flex gap-2 bg-white">
+                    ${gallery.map((imgUrl, i) => `
+                      <button
+                        onclick="setModalGallery(${i})"
+                        class="w-16 h-16 border ${appState.activeGalleryIdx === i ? 'border-[#111111]' : 'border-[#E2E2E2] opacity-60'} overflow-hidden"
+                      >
+                        <img
+                          src="${imgUrl}"
+                          onerror="this.onerror=null; this.src=getShoeSvgDataUri('${prod.name}', ${i});"
+                          class="w-full h-full object-cover grayscale"
+                        />
+                      </button>
+                    `).join('')}
+                  </div>
+                ` : ''}
+              </div>
+
+              <!-- Right Details & Size Picker -->
+              <div class="md:col-span-6 p-6 sm:p-8 flex flex-col justify-between">
+                <div>
+                  <div class="flex items-center justify-between gap-2 mb-2">
+                    <span class="text-[11px] uppercase tracking-tech text-[#666666]">${prod.category} // ${prod.colorway}</span>
+                    ${prod.badge ? `<span class="px-2 py-0.5 bg-[#111111] text-white text-[10px] uppercase tracking-tech">${prod.badge}</span>` : ''}
+                  </div>
+                  <h2 class="text-2xl sm:text-3xl font-semibold tracking-editorial text-[#111111] mb-2">${prod.name}</h2>
+                  <p class="text-lg font-semibold text-[#111111] mb-5">${formatIDR(prod.price)}</p>
+
+                  <p class="text-xs text-[#666666] leading-relaxed mb-6">
+                    ${prod.description}
+                  </p>
+
+                  <!-- Technical Specs Table -->
+                  <div class="border-t border-b border-[#E2E2E2] py-3.5 mb-6 grid grid-cols-2 gap-y-2.5 gap-x-4 text-xs">
+                    <div>
+                      <span class="text-[10px] uppercase tracking-tech text-[#666666] block">BOBOT</span>
+                      <span class="font-medium text-[#111111]">${prod.weight}</span>
+                    </div>
+                    <div>
+                      <span class="text-[10px] uppercase tracking-tech text-[#666666] block">HEEL-TO-TOE DROP</span>
+                      <span class="font-medium text-[#111111]">${prod.drop}</span>
+                    </div>
+                    <div class="col-span-2">
+                      <span class="text-[10px] uppercase tracking-tech text-[#666666] block">MATERIAL UPPER</span>
+                      <span class="font-medium text-[#111111]">${prod.upper}</span>
+                    </div>
+                  </div>
+
+                  <!-- Interactive Size Picker -->
+                  <div class="mb-6">
+                    <div class="flex items-center justify-between mb-2.5">
+                      <span class="text-[11px] uppercase tracking-tech font-semibold text-[#111111]">PILIH UKURAN (EU)</span>
+                      <span class="text-xs text-[#666666]">
+                        ${appState.selectedModalSize ? `Tersedia: <strong class="text-[#111111]">${selectedStock} pasang</strong>` : 'Stok habis'}
+                      </span>
+                    </div>
+
+                    <div class="grid grid-cols-6 gap-2">
+                      ${sizes.map(sz => {
+                        const qty = Number(prod.stock[sz] || 0);
+                        const isSelected = appState.selectedModalSize === sz;
+                        const isOut = qty <= 0;
+                        return `
+                          <button
+                            type="button"
+                            ${isOut ? 'disabled' : `onclick="selectModalSize(${sz})"`}
+                            class="py-3 text-xs font-medium border transition-colors ${
+                              isOut
+                                ? 'bg-[#F7F7F7] border-[#E2E2E2] text-[#BBBBBB] line-through cursor-not-allowed'
+                                : isSelected
+                                  ? 'bg-[#111111] text-white border-[#111111]'
+                                  : 'bg-white text-[#111111] border-[#E2E2E2] hover:border-[#111111]'
+                            }"
+                          >
+                            ${sz}
+                          </button>
+                        `;
+                      }).join('')}
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Add to Cart CTA -->
+                <button
+                  onclick="addToCart('${prod.id}', ${appState.selectedModalSize})"
+                  ${!appState.selectedModalSize ? 'disabled' : ''}
+                  class="w-full py-4 px-6 bg-[#111111] text-white text-xs uppercase tracking-tech font-semibold hover:bg-[#2a2a2a] disabled:bg-[#CCCCCC] disabled:cursor-not-allowed transition-colors"
+                >
+                  ${appState.selectedModalSize ? `Tambah ke Keranjang — ${formatIDR(prod.price)}` : 'Stok Habis'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // Slide-Over Cart Drawer
+    function renderSlideOverCart() {
+      if (!appState.cartOpen) return '';
+      const { totalItems, subtotal } = getCartTotals();
+
+      return `
+        <div class="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex justify-end" onclick="if(event.target===this) { appState.cartOpen=false; renderApp(); }">
+          <div class="bg-white w-full max-w-md h-full border-l border-[#111111] flex flex-col justify-between animate-fade">
+            <!-- Cart Header -->
+            <div class="px-6 py-5 border-b border-[#E2E2E2] flex items-center justify-between">
+              <div>
+                <span class="text-[10px] uppercase tracking-tech text-[#666666] block">RINGKASAN BELANJA</span>
+                <h3 class="text-base font-semibold tracking-editorial text-[#111111]">TAS BELANJA (${totalItems})</h3>
+              </div>
+              <button onclick="appState.cartOpen=false; renderApp();" class="text-2xl leading-none text-[#111111] hover:opacity-60 px-2">&times;</button>
+            </div>
+
+            <!-- Cart Items List -->
+            <div class="flex-1 overflow-y-auto divide-y divide-[#E2E2E2]">
+              ${appState.cart.length === 0 ? `
+                <div class="h-full flex flex-col items-center justify-center p-8 text-center">
+                  <p class="text-xs uppercase tracking-tech text-[#666666] mb-4">TAS BELANJA ANDA KOSONG</p>
+                  <button
+                    onclick="appState.cartOpen=false; document.getElementById('katalog-section')?.scrollIntoView({behavior:'smooth'}); renderApp();"
+                    class="px-5 py-3 bg-[#111111] text-white text-xs uppercase tracking-tech"
+                  >
+                    Mulai Belanja
+                  </button>
+                </div>
+              ` : appState.cart.map((item, idx) => `
+                <div class="p-5 flex gap-4">
+                  <img
+                    src="${item.image}"
+                    alt="${item.name}"
+                    onerror="this.onerror=null; this.src=getShoeSvgDataUri('${item.name}', ${idx});"
+                    class="w-20 h-20 object-cover grayscale bg-[#F7F7F7] border border-[#E2E2E2] shrink-0"
+                  />
+                  <div class="flex-1 flex flex-col justify-between">
+                    <div>
+                      <div class="flex items-start justify-between gap-2">
+                        <h4 class="text-sm font-semibold text-[#111111]">${item.name}</h4>
+                        <button onclick="removeCartItem(${idx})" class="text-[11px] text-[#666666] hover:text-[#111111] underline">Hapus</button>
+                      </div>
+                      <span class="text-[11px] uppercase tracking-tech text-[#666666] block mt-0.5">
+                        UKURAN: EU ${item.size} // ${item.sku}
+                      </span>
+                    </div>
+
+                    <div class="flex items-center justify-between mt-3">
+                      <div class="inline-flex items-center border border-[#E2E2E2]">
+                        <button onclick="updateCartQty(${idx}, -1)" class="w-7 h-7 text-xs hover:bg-[#F7F7F7]">-</button>
+                        <span class="w-8 text-center text-xs font-medium">${item.qty}</span>
+                        <button onclick="updateCartQty(${idx}, 1)" class="w-7 h-7 text-xs hover:bg-[#F7F7F7]">+</button>
+                      </div>
+                      <span class="text-xs font-semibold text-[#111111]">${formatIDR(item.price * item.qty)}</span>
+                    </div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+
+            <!-- Cart Footer -->
+            ${appState.cart.length > 0 ? `
+              <div class="p-6 border-t border-[#E2E2E2] bg-[#F7F7F7]">
+                <div class="flex items-center justify-between text-xs text-[#666666] mb-2">
+                  <span>Pengiriman Reguler</span>
+                  <span>GRATIS</span>
+                </div>
+                <div class="flex items-center justify-between text-sm font-semibold text-[#111111] mb-5 pt-2 border-t border-[#E2E2E2]">
+                  <span>SUBTOTAL</span>
+                  <span>${formatIDR(subtotal)}</span>
+                </div>
+                <button
+                  onclick="openCheckoutModal()"
+                  class="w-full py-4 bg-[#111111] text-white text-xs uppercase tracking-tech font-semibold hover:bg-[#2a2a2a] transition-colors"
+                >
+                  Lanjut ke Checkout &rarr;
+                </button>
+              </div>
+            ` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    // Modal Checkout & Struk Invoice Konfirmasi
+    function renderCheckoutModal() {
+      if (!appState.checkoutOpen) return '';
+      const { subtotal } = getCartTotals();
+
+      return `
+        <div class="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
+          <div class="bg-white border border-[#111111] max-w-3xl w-full overflow-hidden animate-fade my-auto">
+            <div class="px-6 py-4 border-b border-[#E2E2E2] bg-[#F7F7F7] flex items-center justify-between">
+              <span class="text-[11px] uppercase tracking-tech text-[#111111] font-semibold">
+                ${appState.checkoutReceipt ? 'KONFIRMASI PESANAN // INVOICE RESMI' : 'CHECKOUT & PENGIRIMAN'}
+              </span>
+              <button onclick="closeCheckoutModal()" class="text-xl leading-none text-[#111111] px-2">&times;</button>
+            </div>
+
+            ${appState.checkoutReceipt ? `
+              <!-- Receipt / Invoice View -->
+              <div class="p-6 sm:p-10">
+                <div class="border border-[#111111] p-6 sm:p-8 bg-[#FAFAFA] mb-6">
+                  <div class="flex flex-wrap items-start justify-between gap-4 pb-6 border-b border-[#E2E2E2]">
+                    <div>
+                      <span class="px-2.5 py-1 bg-[#111111] text-white text-[10px] uppercase tracking-tech inline-block mb-2">
+                        PESANAN DITERIMA
+                      </span>
+                      <h3 class="text-2xl font-semibold tracking-editorial text-[#111111]">${appState.checkoutReceipt.id}</h3>
+                      <p class="text-xs text-[#666666] mt-1">Tanggal Transaksi: ${appState.checkoutReceipt.date}</p>
+                    </div>
+                    <div class="text-left sm:text-right text-xs">
+                      <span class="text-[10px] uppercase tracking-tech text-[#666666] block">PENERIMA</span>
+                      <strong class="text-[#111111] block">${appState.checkoutReceipt.customerName}</strong>
+                      <span class="text-[#666666] block">${appState.checkoutReceipt.customerEmail}</span>
+                      <span class="text-[#666666] block">${appState.checkoutReceipt.customerPhone}</span>
+                    </div>
+                  </div>
+
+                  <div class="py-4 border-b border-[#E2E2E2] space-y-2.5">
+                    ${appState.checkoutReceipt.items.map(it => `
+                      <div class="flex items-center justify-between text-xs">
+                        <div>
+                          <span class="font-medium text-[#111111]">${it.name}</span>
+                          <span class="text-[#666666]"> (EU ${it.size}) &times; ${it.qty}</span>
+                        </div>
+                        <span class="font-medium">${formatIDR(it.price * it.qty)}</span>
+                      </div>
+                    `).join('')}
+                  </div>
+
+                  <div class="pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div class="text-xs text-[#666666]">
+                      <div>Pengiriman: <strong class="text-[#111111]">${appState.checkoutReceipt.shippingMethod}</strong></div>
+                      <div>Pembayaran: <strong class="text-[#111111]">${appState.checkoutReceipt.paymentMethod}</strong></div>
+                    </div>
+                    <div class="text-right">
+                      <span class="text-[10px] uppercase tracking-tech text-[#666666] block">TOTAL PEMBAYARAN</span>
+                      <span class="text-xl font-bold text-[#111111]">${formatIDR(appState.checkoutReceipt.total)}</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                  <button
+                    onclick="closeCheckoutModal(); navigateTo('admin');"
+                    class="px-5 py-3 border border-[#111111] text-xs uppercase tracking-tech font-medium hover:bg-[#F7F7F7]"
+                  >
+                    Cek Sinkronisasi di Admin CRM &rarr;
+                  </button>
+                  <button
+                    onclick="closeCheckoutModal()"
+                    class="px-6 py-3 bg-[#111111] text-white text-xs uppercase tracking-tech font-semibold"
+                  >
+                    Selesai & Kembali Belanja
+                  </button>
+                </div>
+              </div>
+            ` : `
+              <!-- Checkout Form -->
+              <form onsubmit="handleCheckoutSubmit(event)" class="grid grid-cols-1 md:grid-cols-12">
+                <div class="md:col-span-7 p-6 sm:p-8 space-y-4 border-b md:border-b-0 md:border-r border-[#E2E2E2]">
+                  <h3 class="text-sm font-semibold uppercase tracking-tech mb-2">1. Informasi Penerima</h3>
+                  <div>
+                    <label class="block text-[11px] uppercase tracking-tech text-[#666666] mb-1">Nama Lengkap *</label>
+                    <input type="text" name="fullName" required placeholder="Contoh: Raka Adriansyah" class="w-full border border-[#E2E2E2] focus:border-[#111111] px-3.5 py-2.5 text-xs focus:outline-none" />
+                  </div>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label class="block text-[11px] uppercase tracking-tech text-[#666666] mb-1">Alamat Email *</label>
+                      <input type="email" name="email" required placeholder="raka@domain.id" class="w-full border border-[#E2E2E2] focus:border-[#111111] px-3.5 py-2.5 text-xs focus:outline-none" />
+                    </div>
+                    <div>
+                      <label class="block text-[11px] uppercase tracking-tech text-[#666666] mb-1">No. WhatsApp / Telepon *</label>
+                      <input type="tel" name="phone" required placeholder="+62 812-0000-0000" class="w-full border border-[#E2E2E2] focus:border-[#111111] px-3.5 py-2.5 text-xs focus:outline-none" />
+                    </div>
+                  </div>
+                  <div>
+                    <label class="block text-[11px] uppercase tracking-tech text-[#666666] mb-1">Kota / Kabupaten *</label>
+                    <input type="text" name="city" required placeholder="Contoh: Jakarta Selatan" class="w-full border border-[#E2E2E2] focus:border-[#111111] px-3.5 py-2.5 text-xs focus:outline-none" />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] uppercase tracking-tech text-[#666666] mb-1">Alamat Pengiriman Lengkap *</label>
+                    <textarea name="address" rows="2" required placeholder="Nama jalan, nomor rumah, kecamatan, kode pos..." class="w-full border border-[#E2E2E2] focus:border-[#111111] px-3.5 py-2.5 text-xs focus:outline-none"></textarea>
+                  </div>
+
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                    <div>
+                      <label class="block text-[11px] uppercase tracking-tech text-[#666666] mb-1">Metode Pengiriman</label>
+                      <select name="shippingMethod" class="w-full border border-[#E2E2E2] bg-white px-3 py-2.5 text-xs focus:outline-none focus:border-[#111111]">
+                        <option value="Regular Express (Gratis)">Regular Express (Gratis)</option>
+                        <option value="JNE YES Next Day (Gratis)">JNE YES Next Day (Gratis)</option>
+                        <option value="Instant Courier (+Rp 45.000)">Instant Courier (+Rp 45.000)</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label class="block text-[11px] uppercase tracking-tech text-[#666666] mb-1">Metode Pembayaran</label>
+                      <select name="paymentMethod" class="w-full border border-[#E2E2E2] bg-white px-3 py-2.5 text-xs focus:outline-none focus:border-[#111111]">
+                        <option value="Virtual Account BCA">Virtual Account BCA</option>
+                        <option value="Virtual Account Mandiri">Virtual Account Mandiri</option>
+                        <option value="QRIS / E-Wallet">QRIS / E-Wallet</option>
+                        <option value="Kartu Kredit / Debit">Kartu Kredit / Debit</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <label class="flex items-center gap-2.5 pt-2 cursor-pointer">
+                    <input type="checkbox" name="subscribeNewsletter" checked class="accent-[#111111] w-4 h-4" />
+                    <span class="text-xs text-[#666666]">Daftarkan email saya ke buletin eksklusif MONOLITH</span>
+                  </label>
+                </div>
+
+                <!-- Right Order Summary -->
+                <div class="md:col-span-5 p-6 sm:p-8 bg-[#F7F7F7] flex flex-col justify-between">
+                  <div>
+                    <h3 class="text-sm font-semibold uppercase tracking-tech mb-4">2. Ringkasan Pesanan</h3>
+                    <div class="space-y-3 border-b border-[#E2E2E2] pb-4 mb-4 max-h-56 overflow-y-auto">
+                      ${appState.cart.map(item => `
+                        <div class="flex justify-between gap-2 text-xs">
+                          <div>
+                            <span class="font-medium text-[#111111] block">${item.name}</span>
+                            <span class="text-[#666666]">EU ${item.size} &times; ${item.qty}</span>
+                          </div>
+                          <span class="font-medium text-[#111111]">${formatIDR(item.price * item.qty)}</span>
+                        </div>
+                      `).join('')}
+                    </div>
+                    <div class="flex justify-between text-xs text-[#666666] mb-2">
+                      <span>Subtotal</span>
+                      <span>${formatIDR(subtotal)}</span>
+                    </div>
+                    <div class="flex justify-between text-sm font-bold text-[#111111] pt-3 border-t border-[#E2E2E2]">
+                      <span>TOTAL</span>
+                      <span>${formatIDR(subtotal)}</span>
+                    </div>
+                  </div>
+
+                  <button
+                    type="submit"
+                    class="w-full mt-6 py-4 bg-[#111111] text-white text-xs uppercase tracking-tech font-semibold hover:bg-[#2a2a2a] transition-colors"
+                  >
+                    Konfirmasi & Buat Pesanan
+                  </button>
+                </div>
+              </form>
+            `}
+          </div>
+        </div>
+      `;
+    }
+
+    /**
+     * =========================================================================
+     * RENDERING COMPONENTS — ADMIN DASHBOARD & CRM (/admin)
+     * =========================================================================
+     */
+
+    function renderAdminLogin() {
+      return `
+        <div class="min-h-screen bg-[#F7F7F7] flex flex-col justify-between p-4 sm:p-8">
+          <div class="max-w-[1440px] w-full mx-auto flex items-center justify-between">
+            <button onclick="navigateTo('storefront')" class="text-xs uppercase tracking-tech text-[#111111] hover:underline">
+              &larr; Kembali ke Storefront
+            </button>
+            <span class="text-[11px] uppercase tracking-tech text-[#666666]">MONOLITH // INTERNAL SYSTEM</span>
+          </div>
+
+          <div class="max-w-md w-full mx-auto bg-white border border-[#111111] p-8 sm:p-10 my-auto animate-fade">
+            <span class="text-[10px] uppercase tracking-tech text-[#666666] block mb-2">OTENTIKASI ADMINISTRATOR</span>
+            <h1 class="text-2xl font-semibold tracking-editorial text-[#111111] mb-2">MONOLITH ADMIN & CRM</h1>
+            <p class="text-xs text-[#666666] leading-relaxed mb-6">
+              Masuk untuk mengelola katalog produk, memantau stok per ukuran EU, memproses pesanan, dan mengakses database pelanggan.
+            </p>
+
+            <!-- Demo Credentials Box -->
+            <div class="bg-[#F7F7F7] border border-[#E2E2E2] p-3.5 mb-6 flex items-center justify-between gap-3">
+              <div class="text-[11px] text-[#666666]">
+                <div>Email: <strong class="text-[#111111]">admin@monolith.id</strong></div>
+                <div>Pass: <strong class="text-[#111111]">admin123</strong></div>
+              </div>
+              <button
+                type="button"
+                onclick="fillDemoCredentials()"
+                class="px-3 py-1.5 bg-white border border-[#111111] text-[10px] uppercase tracking-tech font-semibold hover:bg-[#111111] hover:text-white transition-colors"
+              >
+                Isi Otomatis
+              </button>
+            </div>
+
+            <form onsubmit="handleAdminLogin(event)" class="space-y-4">
+              <div>
+                <label class="block text-[11px] uppercase tracking-tech text-[#666666] mb-1.5">Email Administrator</label>
+                <input
+                  type="email"
+                  id="adminEmail"
+                  name="adminEmail"
+                  required
+                  value="admin@monolith.id"
+                  class="w-full border border-[#E2E2E2] focus:border-[#111111] px-3.5 py-3 text-xs focus:outline-none"
+                />
+              </div>
+              <div>
+                <label class="block text-[11px] uppercase tracking-tech text-[#666666] mb-1.5">Kata Sandi</label>
+                <input
+                  type="password"
+                  id="adminPassword"
+                  name="adminPassword"
+                  required
+                  value="admin123"
+                  class="w-full border border-[#E2E2E2] focus:border-[#111111] px-3.5 py-3 text-xs focus:outline-none"
+                />
+              </div>
+              <button
+                type="submit"
+                class="w-full py-3.5 bg-[#111111] text-white text-xs uppercase tracking-tech font-semibold hover:bg-[#2a2a2a] transition-colors mt-2"
+              >
+                Masuk ke Dashboard &rarr;
+              </button>
+            </form>
+          </div>
+
+          <div class="text-center text-[11px] text-[#666666]">
+            MONOLITH FOOTWEAR ENTERPRISE SUITE v2.6
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAdminOverviewTab() {
+      const orders = appState.db.orders;
+      const totalRevenue = orders.reduce((sum, o) => sum + Number(o.total || 0), 0);
+      const totalUnitsSold = orders.reduce(
+        (sum, o) => sum + o.items.reduce((s, it) => s + Number(it.qty || 0), 0),
+        0
+      );
+      const activeOrdersCount = orders.filter(o => o.status !== 'Selesai').length;
+      const avgOrderValue = orders.length > 0 ? Math.round(totalRevenue / orders.length) : 0;
+
+      const chartData = appState.db.salesSeries[appState.chartRange] || [];
+      const maxRev = Math.max(...chartData.map(d => d.revenue), 1);
+
+      return `
+        <div class="space-y-8 animate-fade">
+          <!-- Top KPI Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 border-t border-l border-[#E2E2E2]">
+            <div class="p-6 bg-white border-r border-b border-[#E2E2E2]">
+              <span class="text-[10px] uppercase tracking-tech text-[#666666] block mb-2">TOTAL OMZET PENJUALAN</span>
+              <div class="text-2xl font-bold tracking-editorial text-[#111111]">${formatIDR(totalRevenue)}</div>
+              <span class="text-[11px] text-[#666666] mt-2 block">+18.4% dibanding periode lalu</span>
+            </div>
+            <div class="p-6 bg-white border-r border-b border-[#E2E2E2]">
+              <span class="text-[10px] uppercase tracking-tech text-[#666666] block mb-2">TOTAL SEPATU TERJUAL</span>
+              <div class="text-2xl font-bold tracking-editorial text-[#111111]">${totalUnitsSold} Pasang</div>
+              <span class="text-[11px] text-[#666666] mt-2 block">Dari ${orders.length} transaksi tercatat</span>
+            </div>
+            <div class="p-6 bg-white border-r border-b border-[#E2E2E2]">
+              <span class="text-[10px] uppercase tracking-tech text-[#666666] block mb-2">PESANAN AKTIF</span>
+              <div class="text-2xl font-bold tracking-editorial text-[#111111]">${activeOrdersCount} Pesanan</div>
+              <span class="text-[11px] text-[#666666] mt-2 block">Menunggu proses / dalam pengiriman</span>
+            </div>
+            <div class="p-6 bg-white border-r border-b border-[#E2E2E2]">
+              <span class="text-[10px] uppercase tracking-tech text-[#666666] block mb-2">RATA-RATA ORDER (AOV)</span>
+              <div class="text-2xl font-bold tracking-editorial text-[#111111]">${formatIDR(avgOrderValue)}</div>
+              <span class="text-[11px] text-[#666666] mt-2 block">Nilai transaksi per pelanggan</span>
+            </div>
+          </div>
+
+          <!-- Interactive Sales Chart & Top Products -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- Sales Chart Card -->
+            <div class="lg:col-span-8 bg-white border border-[#E2E2E2] p-6">
+              <div class="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-[#E2E2E2]">
+                <div>
+                  <span class="text-[10px] uppercase tracking-tech text-[#666666] block">ANALITIK PENDAPATAN</span>
+                  <h3 class="text-lg font-semibold tracking-editorial text-[#111111]">Grafik Penjualan & Unit Terjual</h3>
+                </div>
+                <div class="inline-flex border border-[#E2E2E2]">
+                  <button
+                    onclick="appState.chartRange='weekly'; renderApp();"
+                    class="px-3.5 py-1.5 text-[11px] uppercase tracking-tech ${appState.chartRange === 'weekly' ? 'bg-[#111111] text-white' : 'bg-white text-[#666666]'}"
+                  >
+                    7 Hari
+                  </button>
+                  <button
+                    onclick="appState.chartRange='monthly'; renderApp();"
+                    class="px-3.5 py-1.5 text-[11px] uppercase tracking-tech ${appState.chartRange === 'monthly' ? 'bg-[#111111] text-white' : 'bg-white text-[#666666]'}"
+                  >
+                    Bulanan
+                  </button>
+                </div>
+              </div>
+
+              <!-- Monochrome Bar Visualization -->
+              <div class="pt-8 pb-2">
+                <div class="h-64 flex items-end gap-3 sm:gap-6 border-b border-[#E2E2E2] px-2">
+                  ${chartData.map(item => {
+                    const heightPct = Math.max(12, Math.round((item.revenue / maxRev) * 100));
+                    return `
+                      <div class="flex-1 flex flex-col items-center group h-full justify-end">
+                        <div class="opacity-0 group-hover:opacity-100 transition-opacity mb-2 bg-[#111111] text-white text-[10px] px-2 py-1 whitespace-nowrap pointer-events-none">
+                          ${formatIDR(item.revenue)} (${item.units} psg)
+                        </div>
+                        <div
+                          style="height: ${heightPct}%"
+                          class="w-full max-w-[48px] bg-[#111111] group-hover:bg-[#444444] transition-all duration-300 relative"
+                        ></div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+                <div class="flex items-center gap-3 sm:gap-6 px-2 pt-3">
+                  ${chartData.map(item => `
+                    <div class="flex-1 text-center">
+                      <span class="text-[11px] font-medium text-[#111111] block">${item.label}</span>
+                      <span class="text-[10px] text-[#666666]">${item.units} unit</span>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
+
+            <!-- Top Performing Models -->
+            <div class="lg:col-span-4 bg-white border border-[#E2E2E2] p-6 flex flex-col justify-between">
+              <div>
+                <span class="text-[10px] uppercase tracking-tech text-[#666666] block">PERFORMA SKU</span>
+                <h3 class="text-lg font-semibold tracking-editorial text-[#111111] pb-4 border-b border-[#E2E2E2]">Siluet Terlaris</h3>
+                <div class="divide-y divide-[#E2E2E2]">
+                  ${[...appState.db.products]
+                    .sort((a, b) => (b.soldCount || 0) - (a.soldCount || 0))
+                    .slice(0, 5)
+                    .map((p, i) => `
+                      <div class="py-3.5 flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-3">
+                          <span class="text-xs font-mono text-[#666666]">0${i + 1}</span>
+                          <div>
+                            <div class="text-xs font-semibold text-[#111111]">${p.name}</div>
+                            <div class="text-[10px] uppercase tracking-tech text-[#666666]">${p.sku}</div>
+                          </div>
+                        </div>
+                        <div class="text-right">
+                          <div class="text-xs font-semibold text-[#111111]">${p.soldCount} psg</div>
+                          <div class="text-[10px] text-[#666666]">Stok: ${getTotalStock(p)}</div>
+                        </div>
+                      </div>
+                    `).join('')}
+                </div>
+              </div>
+              <button
+                onclick="appState.adminTab='products'; renderApp();"
+                class="w-full mt-4 py-2.5 border border-[#E2E2E2] hover:border-[#111111] text-[11px] uppercase tracking-tech font-medium"
+              >
+                Kelola Semua Stok &rarr;
+              </button>
+            </div>
+          </div>
+
+          <!-- Recent Orders Preview -->
+          <div class="bg-white border border-[#E2E2E2]">
+            <div class="px-6 py-4 border-b border-[#E2E2E2] flex items-center justify-between">
+              <div>
+                <span class="text-[10px] uppercase tracking-tech text-[#666666] block">AKTIVITAS TERKINI</span>
+                <h3 class="text-base font-semibold tracking-editorial text-[#111111]">Pesanan Terbaru</h3>
+              </div>
+              <button
+                onclick="appState.adminTab='orders'; renderApp();"
+                class="text-xs uppercase tracking-tech underline text-[#111111]"
+              >
+                Lihat Semua Order
+              </button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="border-b border-[#E2E2E2] bg-[#F7F7F7] text-[10px] uppercase tracking-tech text-[#666666]">
+                    <th class="py-3 px-6">Invoice</th>
+                    <th class="py-3 px-6">Pelanggan</th>
+                    <th class="py-3 px-6">Produk</th>
+                    <th class="py-3 px-6">Total</th>
+                    <th class="py-3 px-6">Status</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-[#E2E2E2]">
+                  ${orders.slice(0, 5).map(ord => `
+                    <tr class="hover:bg-[#FAFAFA]">
+                      <td class="py-3.5 px-6 font-mono font-medium">${ord.id}</td>
+                      <td class="py-3.5 px-6">${ord.customerName}</td>
+                      <td class="py-3.5 px-6 text-[#666666]">
+                        ${ord.items.map(i => `${i.name} (EU ${i.size})`).join(', ')}
+                      </td>
+                      <td class="py-3.5 px-6 font-semibold">${formatIDR(ord.total)}</td>
+                      <td class="py-3.5 px-6">
+                        <span class="px-2.5 py-1 text-[10px] uppercase tracking-tech border ${
+                          ord.status === 'Selesai' ? 'bg-[#111111] text-white border-[#111111]' : 'bg-[#F7F7F7] text-[#111111] border-[#E2E2E2]'
+                        }">
+                          ${ord.status}
+                        </span>
+                      </td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAdminCRMTab() {
+      const q = appState.crmSearch.toLowerCase().trim();
+      const customers = appState.db.customers.filter(c => {
+        const matchesFilter = appState.crmFilter === 'all' || (appState.crmFilter === 'newsletter' && c.newsletter);
+        const matchesSearch =
+          !q ||
+          c.name.toLowerCase().includes(q) ||
+          c.email.toLowerCase().includes(q) ||
+          c.phone.toLowerCase().includes(q);
+        return matchesFilter && matchesSearch;
+      });
+
+      const newsletterOnlyList = appState.db.newsletterSubscribers.filter(
+        sub => !q || sub.email.toLowerCase().includes(q)
+      );
+
+      return `
+        <div class="space-y-6 animate-fade">
+          <!-- Top Bar: Search, Filter & Export CSV -->
+          <div class="bg-white border border-[#E2E2E2] p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div class="flex flex-wrap items-center gap-2">
+              <button
+                onclick="appState.crmFilter='all'; renderApp();"
+                class="px-4 py-2 text-xs uppercase tracking-tech border ${
+                  appState.crmFilter === 'all' ? 'bg-[#111111] text-white border-[#111111]' : 'bg-white text-[#666666] border-[#E2E2E2]'
+                }"
+              >
+                Database Pelanggan (${appState.db.customers.length})
+              </button>
+              <button
+                onclick="appState.crmFilter='newsletter'; renderApp();"
+                class="px-4 py-2 text-xs uppercase tracking-tech border ${
+                  appState.crmFilter === 'newsletter' ? 'bg-[#111111] text-white border-[#111111]' : 'bg-white text-[#666666] border-[#E2E2E2]'
+                }"
+              >
+                Subscriber Newsletter (${appState.db.newsletterSubscribers.length})
+              </button>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-3">
+              <input
+                type="text"
+                value="${appState.crmSearch}"
+                oninput="appState.crmSearch = this.value; renderApp();"
+                placeholder="Cari nama, email, atau kontak..."
+                class="border border-[#E2E2E2] focus:border-[#111111] px-3.5 py-2 text-xs w-full sm:w-64 focus:outline-none"
+              />
+              <button
+                onclick="exportCRMToCSV()"
+                class="px-4 py-2 bg-[#111111] text-white text-xs uppercase tracking-tech font-medium hover:bg-[#2a2a2a] flex items-center gap-2 whitespace-nowrap"
+              >
+                <span>&darr; Export CSV</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- CRM Customers Table -->
+          <div class="bg-white border border-[#E2E2E2]">
+            <div class="px-6 py-4 border-b border-[#E2E2E2] flex items-center justify-between">
+              <h3 class="text-base font-semibold tracking-editorial">Direktori Pelanggan & Riwayat Transaksi</h3>
+              <span class="text-[11px] uppercase tracking-tech text-[#666666]">Menampilkan ${customers.length} profil</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="border-b border-[#E2E2E2] bg-[#F7F7F7] text-[10px] uppercase tracking-tech text-[#666666]">
+                    <th class="py-3.5 px-6">Nama Pelanggan</th>
+                    <th class="py-3.5 px-6">Email & Kontak</th>
+                    <th class="py-3.5 px-6">Transaksi</th>
+                    <th class="py-3.5 px-6">Total Belanja</th>
+                    <th class="py-3.5 px-6">Newsletter</th>
+                    <th class="py-3.5 px-6 text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-[#E2E2E2]">
+                  ${customers.map(cust => {
+                    const stats = getCustomerStats(cust.email);
+                    return `
+                      <tr class="hover:bg-[#FAFAFA]">
+                        <td class="py-4 px-6">
+                          <div class="font-semibold text-[#111111]">${cust.name}</div>
+                          <div class="text-[11px] text-[#666666]">${cust.city || 'Indonesia'} &bull; Gabung ${cust.joinedAt}</div>
+                        </td>
+                        <td class="py-4 px-6">
+                          <div class="text-[#111111]">${cust.email}</div>
+                          <div class="text-[11px] text-[#666666]">${cust.phone}</div>
+                        </td>
+                        <td class="py-4 px-6 font-medium">${stats.orderCount} Order</td>
+                        <td class="py-4 px-6 font-semibold text-[#111111]">${formatIDR(stats.totalSpent)}</td>
+                        <td class="py-4 px-6">
+                          ${cust.newsletter
+                            ? `<span class="px-2 py-0.5 bg-[#111111] text-white text-[10px] uppercase tracking-tech">Subscribed</span>`
+                            : `<span class="px-2 py-0.5 bg-[#F7F7F7] text-[#666666] border border-[#E2E2E2] text-[10px] uppercase tracking-tech">-</span>`
+                          }
+                        </td>
+                        <td class="py-4 px-6 text-right">
+                          <button
+                            onclick="appState.selectedCustomerHistoryEmail='${cust.email}'; renderApp();"
+                            class="px-3 py-1.5 border border-[#E2E2E2] hover:border-[#111111] text-[11px] uppercase tracking-tech"
+                          >
+                            Riwayat (${stats.orderCount})
+                          </button>
+                        </td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Dedicated Newsletter Subscribers Directory -->
+          <div class="bg-white border border-[#E2E2E2]">
+            <div class="px-6 py-4 border-b border-[#E2E2E2] flex items-center justify-between">
+              <div>
+                <span class="text-[10px] uppercase tracking-tech text-[#666666] block">REAL-TIME SYNC DARI FOOTER & CHECKOUT</span>
+                <h3 class="text-base font-semibold tracking-editorial">Daftar Email Subscriber Newsletter (${newsletterOnlyList.length})</h3>
+              </div>
+            </div>
+            <div class="p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              ${newsletterOnlyList.map(sub => `
+                <div class="p-3.5 border border-[#E2E2E2] bg-[#F7F7F7] flex flex-col justify-between">
+                  <span class="text-xs font-medium text-[#111111] truncate" title="${sub.email}">${sub.email}</span>
+                  <div class="flex items-center justify-between text-[10px] text-[#666666] mt-2 pt-2 border-t border-[#E2E2E2]">
+                    <span>Sumber: ${sub.source}</span>
+                    <span>${sub.subscribedAt}</span>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAdminProductsTab() {
+      const products = appState.db.products;
+      const sizes = [39, 40, 41, 42, 43, 44];
+
+      return `
+        <div class="space-y-6 animate-fade">
+          <div class="bg-white border border-[#E2E2E2] p-6 flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <span class="text-[10px] uppercase tracking-tech text-[#666666] block">INVENTARIS & SKU</span>
+              <h3 class="text-lg font-semibold tracking-editorial">Analitik Produk & Manajemen Stok Ukuran EU</h3>
+            </div>
+            <button
+              onclick="openProductEditor('create')"
+              class="px-5 py-3 bg-[#111111] text-white text-xs uppercase tracking-tech font-semibold hover:bg-[#2a2a2a]"
+            >
+              + Tambah Sepatu Baru
+            </button>
+          </div>
+
+          <div class="bg-white border border-[#E2E2E2] overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="border-b border-[#E2E2E2] bg-[#F7F7F7] text-[10px] uppercase tracking-tech text-[#666666]">
+                  <th class="py-3.5 px-5">Produk & SKU</th>
+                  <th class="py-3.5 px-4">Harga</th>
+                  <th class="py-3.5 px-4">Terjual</th>
+                  <th class="py-3.5 px-4">Pendapatan SKU</th>
+                  <th class="py-3.5 px-4">Rincian Stok per Ukuran EU (39–44)</th>
+                  <th class="py-3.5 px-5 text-right">Kelola</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-[#E2E2E2]">
+                ${products.map((prod, idx) => {
+                  const totalStock = getTotalStock(prod);
+                  const revenue = (prod.soldCount || 0) * prod.price;
+                  return `
+                    <tr class="hover:bg-[#FAFAFA]">
+                      <td class="py-4 px-5">
+                        <div class="flex items-center gap-3.5">
+                          <img
+                            src="${prod.image}"
+                            alt="${prod.name}"
+                            onerror="this.onerror=null; this.src=getShoeSvgDataUri('${prod.name}', ${idx});"
+                            class="w-12 h-12 object-cover grayscale border border-[#E2E2E2] bg-[#F7F7F7] shrink-0"
+                          />
+                          <div>
+                            <div class="font-semibold text-[#111111]">${prod.name}</div>
+                            <div class="text-[10px] uppercase tracking-tech text-[#666666]">${prod.sku} &bull; ${prod.category}</div>
+                          </div>
+                        </div>
+                      </td>
+                      <td class="py-4 px-4 font-medium whitespace-nowrap">${formatIDR(prod.price)}</td>
+                      <td class="py-4 px-4 font-semibold">${prod.soldCount || 0} psg</td>
+                      <td class="py-4 px-4 font-semibold whitespace-nowrap">${formatIDR(revenue)}</td>
+                      <td class="py-4 px-4">
+                        <div class="flex flex-wrap gap-1.5">
+                          ${sizes.map(sz => {
+                            const qty = Number(prod.stock[sz] || 0);
+                            return `
+                              <span class="px-2 py-1 border text-[11px] ${
+                                qty === 0
+                                  ? 'bg-[#F7F7F7] border-[#E2E2E2] text-[#BBBBBB]'
+                                  : qty <= 2
+                                    ? 'bg-[#111111] text-white border-[#111111]'
+                                    : 'bg-white border-[#E2E2E2] text-[#111111]'
+                              }">
+                                <strong>${sz}:</strong> ${qty}
+                              </span>
+                            `;
+                          }).join('')}
+                        </div>
+                        <span class="text-[10px] text-[#666666] mt-1 block">Total Inventaris: ${totalStock} pasang</span>
+                      </td>
+                      <td class="py-4 px-5 text-right">
+                        <button
+                          onclick="openProductEditor('edit', '${prod.id}')"
+                          class="px-3.5 py-2 border border-[#111111] text-[11px] uppercase tracking-tech font-medium hover:bg-[#111111] hover:text-white transition-colors"
+                        >
+                          Edit / Stok
+                        </button>
+                      </td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAdminOrdersTab() {
+      const statuses = ['Semua', 'Menunggu Pembayaran', 'Diproses', 'Dikirim', 'Selesai'];
+      const filteredOrders = appState.orderStatusFilter === 'Semua'
+        ? appState.db.orders
+        : appState.db.orders.filter(o => o.status === appState.orderStatusFilter);
+
+      return `
+        <div class="space-y-6 animate-fade">
+          <!-- Status Filter Bar -->
+          <div class="bg-white border border-[#E2E2E2] p-6 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex flex-wrap items-center gap-2">
+              ${statuses.map(st => `
+                <button
+                  onclick="appState.orderStatusFilter='${st}'; renderApp();"
+                  class="px-3.5 py-2 text-xs uppercase tracking-tech border ${
+                    appState.orderStatusFilter === st
+                      ? 'bg-[#111111] text-white border-[#111111]'
+                      : 'bg-white text-[#666666] border-[#E2E2E2] hover:border-[#111111]'
+                  }"
+                >
+                  ${st}
+                </button>
+              `).join('')}
+            </div>
+            <span class="text-[11px] uppercase tracking-tech text-[#666666]">
+              Total: ${filteredOrders.length} Pesanan
+            </span>
+          </div>
+
+          <!-- Orders Management Table -->
+          <div class="bg-white border border-[#E2E2E2] overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="border-b border-[#E2E2E2] bg-[#F7F7F7] text-[10px] uppercase tracking-tech text-[#666666]">
+                  <th class="py-3.5 px-5">ID Invoice & Waktu</th>
+                  <th class="py-3.5 px-5">Pelanggan & Alamat</th>
+                  <th class="py-3.5 px-5">Item & Ukuran</th>
+                  <th class="py-3.5 px-5">Total</th>
+                  <th class="py-3.5 px-5">Update Status Pengiriman</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-[#E2E2E2]">
+                ${filteredOrders.map(ord => `
+                  <tr class="hover:bg-[#FAFAFA]">
+                    <td class="py-4 px-5 align-top">
+                      <div class="font-mono font-semibold text-[#111111]">${ord.id}</div>
+                      <div class="text-[11px] text-[#666666] mt-0.5">${ord.date}</div>
+                      <div class="text-[10px] uppercase tracking-tech text-[#666666] mt-1">${ord.paymentMethod}</div>
+                    </td>
+                    <td class="py-4 px-5 align-top max-w-xs">
+                      <div class="font-semibold text-[#111111]">${ord.customerName}</div>
+                      <div class="text-[11px] text-[#666666]">${ord.customerPhone}</div>
+                      <div class="text-[11px] text-[#666666] mt-1 leading-relaxed">${ord.address}</div>
+                    </td>
+                    <td class="py-4 px-5 align-top">
+                      <div class="space-y-1.5">
+                        ${ord.items.map(it => `
+                          <div class="text-xs">
+                            <span class="font-medium text-[#111111]">${it.name}</span>
+                            <span class="px-1.5 py-0.5 bg-[#F7F7F7] border border-[#E2E2E2] text-[10px] ml-1">EU ${it.size}</span>
+                            <span class="text-[#666666]"> &times; ${it.qty}</span>
+                          </div>
+                        `).join('')}
+                      </div>
+                      <div class="text-[10px] text-[#666666] mt-2">Kurir: ${ord.shippingMethod}</div>
+                    </td>
+                    <td class="py-4 px-5 align-top font-semibold text-[#111111] whitespace-nowrap">
+                      ${formatIDR(ord.total)}
+                    </td>
+                    <td class="py-4 px-5 align-top">
+                      <select
+                        onchange="updateOrderStatus('${ord.id}', this.value)"
+                        class="border px-3 py-2 text-xs font-medium focus:outline-none cursor-pointer ${
+                          ord.status === 'Selesai'
+                            ? 'bg-[#111111] text-white border-[#111111]'
+                            : 'bg-white text-[#111111] border-[#111111]'
+                        }"
+                      >
+                        ${['Menunggu Pembayaran', 'Diproses', 'Dikirim', 'Selesai'].map(st => `
+                          <option value="${st}" ${ord.status === st ? 'selected' : ''} class="bg-white text-[#111111]">
+                            ${st}
+                          </option>
+                        `).join('')}
+                      </select>
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    // Modal Riwayat Transaksi Pelanggan di CRM
+    function renderCustomerHistoryModal() {
+      if (!appState.selectedCustomerHistoryEmail) return '';
+      const cust = appState.db.customers.find(
+        c => c.email.toLowerCase() === appState.selectedCustomerHistoryEmail.toLowerCase()
+      );
+      if (!cust) return '';
+      const stats = getCustomerStats(cust.email);
+
+      return `
+        <div class="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4" onclick="if(event.target===this){ appState.selectedCustomerHistoryEmail=null; renderApp(); }">
+          <div class="bg-white border border-[#111111] max-w-2xl w-full overflow-hidden animate-fade">
+            <div class="px-6 py-4 border-b border-[#E2E2E2] bg-[#F7F7F7] flex items-center justify-between">
+              <div>
+                <span class="text-[10px] uppercase tracking-tech text-[#666666] block">PROFIL CRM PELANGGAN</span>
+                <h3 class="text-base font-semibold">${cust.name} — ${cust.email}</h3>
+              </div>
+              <button onclick="appState.selectedCustomerHistoryEmail=null; renderApp();" class="text-xl px-2">&times;</button>
+            </div>
+
+            <div class="p-6 max-h-[70vh] overflow-y-auto space-y-4">
+              <div class="grid grid-cols-3 gap-3 p-4 bg-[#F7F7F7] border border-[#E2E2E2] text-xs">
+                <div>
+                  <span class="text-[10px] uppercase tracking-tech text-[#666666] block">KONTAK</span>
+                  <strong class="text-[#111111]">${cust.phone}</strong>
+                </div>
+                <div>
+                  <span class="text-[10px] uppercase tracking-tech text-[#666666] block">TOTAL TRANSAKSI</span>
+                  <strong class="text-[#111111]">${stats.orderCount} Pesanan</strong>
+                </div>
+                <div>
+                  <span class="text-[10px] uppercase tracking-tech text-[#666666] block">LIFETIME VALUE</span>
+                  <strong class="text-[#111111]">${formatIDR(stats.totalSpent)}</strong>
+                </div>
+              </div>
+
+              ${stats.orders.length === 0 ? `
+                <p class="text-xs text-[#666666] py-6 text-center">Belum ada riwayat transaksi untuk pelanggan ini.</p>
+              ` : stats.orders.map(ord => `
+                <div class="border border-[#E2E2E2] p-4 text-xs">
+                  <div class="flex items-center justify-between pb-2 mb-2 border-b border-[#E2E2E2]">
+                    <span class="font-mono font-semibold">${ord.id} &bull; ${ord.date}</span>
+                    <span class="px-2 py-0.5 bg-[#111111] text-white text-[10px] uppercase tracking-tech">${ord.status}</span>
+                  </div>
+                  <div class="space-y-1 text-[#666666]">
+                    ${ord.items.map(it => `
+                      <div class="flex justify-between">
+                        <span>${it.name} (EU ${it.size}) &times; ${it.qty}</span>
+                        <span class="text-[#111111] font-medium">${formatIDR(it.price * it.qty)}</span>
+                      </div>
+                    `).join('')}
+                  </div>
+                  <div class="mt-2 pt-2 border-t border-[#E2E2E2] flex justify-between font-semibold text-[#111111]">
+                    <span>Total Invoice</span>
+                    <span>${formatIDR(ord.total)}</span>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // Modal Tambah / Edit Produk & Kelola Stok
+    function renderProductEditorModal() {
+      if (!appState.productEditorModal) return '';
+      const { mode, product } = appState.productEditorModal;
+
+      return `
+        <div class="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
+          <div class="bg-white border border-[#111111] max-w-2xl w-full overflow-hidden animate-fade my-auto">
+            <div class="px-6 py-4 border-b border-[#E2E2E2] bg-[#F7F7F7] flex items-center justify-between">
+              <span class="text-[11px] uppercase tracking-tech font-semibold">
+                ${mode === 'create' ? 'TAMBAH PRODUK BARU KE KATALOG' : `EDIT PRODUK & STOK // ${product.sku}`}
+              </span>
+              <button onclick="closeProductEditor()" class="text-xl px-2">&times;</button>
+            </div>
+
+            <form onsubmit="handleSaveProduct(event)" class="p-6 space-y-4 max-h-[82vh] overflow-y-auto text-xs">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-[10px] uppercase tracking-tech text-[#666666] mb-1">Nama Model Sepatu *</label>
+                  <input type="text" name="prodName" required value="${product.name}" placeholder="Misal: Stratos 02 Runner" class="w-full border border-[#E2E2E2] focus:border-[#111111] px-3 py-2.5 focus:outline-none" />
+                </div>
+                <div>
+                  <label class="block text-[10px] uppercase tracking-tech text-[#666666] mb-1">Kode SKU *</label>
+                  <input type="text" name="prodSku" required value="${product.sku}" class="w-full border border-[#E2E2E2] focus:border-[#111111] px-3 py-2.5 uppercase focus:outline-none" />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label class="block text-[10px] uppercase tracking-tech text-[#666666] mb-1">Kategori</label>
+                  <select name="prodCategory" class="w-full border border-[#E2E2E2] bg-white px-3 py-2.5 focus:outline-none">
+                    ${['Running', 'Lifestyle', 'Studio'].map(cat => `
+                      <option value="${cat}" ${product.category === cat ? 'selected' : ''}>${cat}</option>
+                    `).join('')}
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[10px] uppercase tracking-tech text-[#666666] mb-1">Harga (IDR) *</label>
+                  <input type="number" name="prodPrice" required min="100000" step="10000" value="${product.price}" class="w-full border border-[#E2E2E2] focus:border-[#111111] px-3 py-2.5 focus:outline-none" />
+                </div>
+                <div>
+                  <label class="block text-[10px] uppercase tracking-tech text-[#666666] mb-1">Badge Status</label>
+                  <select name="prodBadge" class="w-full border border-[#E2E2E2] bg-white px-3 py-2.5 focus:outline-none">
+                    <option value="" ${!product.badge ? 'selected' : ''}>Tanpa Badge</option>
+                    <option value="NEW" ${product.badge === 'NEW' ? 'selected' : ''}>NEW</option>
+                    <option value="BESTSELLER" ${product.badge === 'BESTSELLER' ? 'selected' : ''}>BESTSELLER</option>
+                    <option value="LOW STOCK" ${product.badge === 'LOW STOCK' ? 'selected' : ''}>LOW STOCK</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label class="block text-[10px] uppercase tracking-tech text-[#666666] mb-1">Bobot</label>
+                  <input type="text" name="prodWeight" value="${product.weight}" class="w-full border border-[#E2E2E2] px-3 py-2.5 focus:outline-none" />
+                </div>
+                <div>
+                  <label class="block text-[10px] uppercase tracking-tech text-[#666666] mb-1">Heel-to-Toe Drop</label>
+                  <input type="text" name="prodDrop" value="${product.drop}" class="w-full border border-[#E2E2E2] px-3 py-2.5 focus:outline-none" />
+                </div>
+                <div>
+                  <label class="block text-[10px] uppercase tracking-tech text-[#666666] mb-1">Colorway</label>
+                  <input type="text" name="prodColorway" value="${product.colorway}" class="w-full border border-[#E2E2E2] px-3 py-2.5 focus:outline-none" />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-[10px] uppercase tracking-tech text-[#666666] mb-1">Material Upper</label>
+                  <input type="text" name="prodUpper" value="${product.upper}" class="w-full border border-[#E2E2E2] px-3 py-2.5 focus:outline-none" />
+                </div>
+                <div>
+                  <label class="block text-[10px] uppercase tracking-tech text-[#666666] mb-1">URL Gambar Produk</label>
+                  <input type="url" name="prodImage" value="${product.image}" class="w-full border border-[#E2E2E2] px-3 py-2.5 focus:outline-none" />
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-[10px] uppercase tracking-tech text-[#666666] mb-1">Deskripsi Editorial</label>
+                <textarea name="prodDescription" rows="2" class="w-full border border-[#E2E2E2] px-3 py-2 focus:outline-none">${product.description}</textarea>
+              </div>
+
+              <!-- Stock Per EU Size Editor -->
+              <div class="p-4 bg-[#F7F7F7] border border-[#E2E2E2]">
+                <label class="block text-[10px] uppercase tracking-tech font-semibold text-[#111111] mb-3">
+                  MANAJEMEN STOK PER UKURAN EU (LANGSUNG SINKRON KE STOREFRONT)
+                </label>
+                <div class="grid grid-cols-3 sm:grid-cols-6 gap-2.5">
+                  ${[39, 40, 41, 42, 43, 44].map(sz => `
+                    <div class="bg-white border border-[#E2E2E2] p-2 text-center">
+                      <span class="text-[10px] uppercase tracking-tech text-[#666666] block mb-1">EU ${sz}</span>
+                      <input
+                        type="number"
+                        name="stock${sz}"
+                        min="0"
+                        value="${product.stock[sz] ?? 0}"
+                        class="w-full text-center font-semibold border border-[#E2E2E2] focus:border-[#111111] py-1 focus:outline-none"
+                      />
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+
+              <div class="pt-3 flex items-center justify-end gap-3 border-t border-[#E2E2E2]">
+                <button type="button" onclick="closeProductEditor()" class="px-5 py-2.5 border border-[#E2E2E2] text-xs uppercase tracking-tech">
+                  Batal
+                </button>
+                <button type="submit" class="px-6 py-2.5 bg-[#111111] text-white text-xs uppercase tracking-tech font-semibold">
+                  Simpan Perubahan
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      `;
+    }
+
+    // Modal Konfirmasi Reset Data Demo (Pengganti confirm())
+    function renderResetConfirmModal() {
+      if (!appState.confirmResetOpen) return '';
+      return `
+        <div class="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div class="bg-white border border-[#111111] max-w-md w-full p-6 animate-fade">
+            <span class="text-[10px] uppercase tracking-tech text-[#666666] block mb-1">KONFIRMASI SISTEM</span>
+            <h3 class="text-lg font-semibold tracking-editorial mb-2">Reset Data Demo ke Awal?</h3>
+            <p class="text-xs text-[#666666] leading-relaxed mb-6">
+              Tindakan ini akan mengembalikan seluruh produk, stok ukuran, pesanan, dan database CRM ke kondisi awal.
+            </p>
+            <div class="flex justify-end gap-3">
+              <button onclick="appState.confirmResetOpen=false; renderApp();" class="px-4 py-2.5 border border-[#E2E2E2] text-xs uppercase tracking-tech">
+                Batal
+              </button>
+              <button onclick="resetDemoDatabase()" class="px-5 py-2.5 bg-[#111111] text-white text-xs uppercase tracking-tech font-semibold">
+                Ya, Reset Data
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAdminDashboard() {
+      if (!appState.isAdminAuthenticated) {
+        return renderAdminLogin();
+      }
+
+      const menuItems = [
+        { id: 'overview', label: 'Dashboard Overview', code: '01' },
+        { id: 'crm', label: 'Database CRM & Newsletter', code: '02' },
+        { id: 'products', label: 'Analitik Produk & Stok', code: '03' },
+        { id: 'orders', label: 'Manajemen Order', code: '04' }
+      ];
+
+      let tabContent = '';
+      if (appState.adminTab === 'overview') tabContent = renderAdminOverviewTab();
+      else if (appState.adminTab === 'crm') tabContent = renderAdminCRMTab();
+      else if (appState.adminTab === 'products') tabContent = renderAdminProductsTab();
+      else if (appState.adminTab === 'orders') tabContent = renderAdminOrdersTab();
+
+      return `
+        <div class="min-h-screen bg-[#F7F7F7] flex flex-col lg:flex-row">
+          <!-- Clean Monochrome Sidebar -->
+          <aside class="w-full lg:w-72 bg-white border-b lg:border-b-0 lg:border-r border-[#E2E2E2] flex flex-col justify-between shrink-0">
+            <div>
+              <div class="p-6 border-b border-[#E2E2E2]">
+                <span class="text-[10px] uppercase tracking-tech text-[#666666] block mb-1">ENTERPRISE PORTAL</span>
+                <div class="font-bold text-lg tracking-editorial text-[#111111]">
+                  MONOLITH<span class="font-light text-[#666666]">/ADMIN</span>
+                </div>
+              </div>
+
+              <nav class="p-4 flex lg:flex-col gap-1.5 overflow-x-auto">
+                ${menuItems.map(item => `
+                  <button
+                    onclick="appState.adminTab='${item.id}'; renderApp();"
+                    class="flex items-center gap-3 px-4 py-3 text-left text-xs transition-colors whitespace-nowrap ${
+                      appState.adminTab === item.id
+                        ? 'bg-[#111111] text-white font-medium'
+                        : 'text-[#666666] hover:bg-[#F7F7F7] hover:text-[#111111]'
+                    }"
+                  >
+                    <span class="font-mono text-[10px] opacity-70">${item.code}</span>
+                    <span>${item.label}</span>
+                  </button>
+                `).join('')}
+              </nav>
+            </div>
+
+            <div class="p-4 border-t border-[#E2E2E2] space-y-2">
+              <button
+                onclick="navigateTo('storefront')"
+                class="w-full py-2.5 px-4 border border-[#111111] text-[#111111] hover:bg-[#111111] hover:text-white transition-colors text-xs uppercase tracking-tech font-medium text-center block"
+              >
+                &larr; Lihat Storefront
+              </button>
+              <div class="flex gap-2">
+                <button
+                  onclick="appState.confirmResetOpen=true; renderApp();"
+                  class="flex-1 py-2 px-3 border border-[#E2E2E2] hover:border-[#111111] text-[10px] uppercase tracking-tech text-[#666666]"
+                >
+                  Reset Demo
+                </button>
+                <button
+                  onclick="handleAdminLogout()"
+                  class="flex-1 py-2 px-3 border border-[#E2E2E2] hover:border-[#111111] text-[10px] uppercase tracking-tech text-[#666666]"
+                >
+                  Keluar
+                </button>
+              </div>
+            </div>
+          </aside>
+
+          <!-- Main Admin Workspace -->
+          <main class="flex-1 p-4 sm:p-8 lg:p-10 max-w-[1400px]">
+            <div class="mb-8 flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-[#E2E2E2]">
+              <div>
+                <span class="text-[10px] uppercase tracking-tech text-[#666666] block mb-1">REAL-TIME SYNCHRONIZED</span>
+                <h1 class="text-2xl sm:text-3xl font-semibold tracking-editorial text-[#111111]">
+                  ${menuItems.find(m => m.id === appState.adminTab)?.label}
+                </h1>
+              </div>
+              <div class="text-xs text-[#666666] bg-white border border-[#E2E2E2] px-3.5 py-2">
+                Sesi Aktif: <strong class="text-[#111111]">admin@monolith.id</strong>
+              </div>
+            </div>
+
+            ${tabContent}
+          </main>
+        </div>
+
+        ${renderCustomerHistoryModal()}
+        ${renderProductEditorModal()}
+        ${renderResetConfirmModal()}
+      `;
+    }
+
+    /**
+     * =========================================================================
+     * MAIN RENDER LOOP
+     * =========================================================================
+     */
+    function renderApp() {
+      const root = document.getElementById('app');
+      if (!root) return;
+
+      if (appState.route === 'admin') {
+        root.innerHTML = renderAdminDashboard();
+      } else {
+        root.innerHTML = `
+          ${renderStorefrontHeader()}
+          <main class="flex-1">
+            ${renderHeroSection()}
+            ${renderCatalogSection()}
+            ${renderEditorialManifestoBanner()}
+          </main>
+          ${renderStorefrontFooter()}
+          ${renderProductDetailModal()}
+          ${renderSlideOverCart()}
+          ${renderCheckoutModal()}
+        `;
+      }
+    }
+
+    // Inisialisasi saat halaman dimuat
+    loadDatabase();
+    renderApp();
+  </script>
+</body>
+</html>

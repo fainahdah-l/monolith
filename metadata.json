@@ -1,0 +1,8 @@
+{
+  "name": "Remix Remix MONOLITH FOOTWEAR — Storefront \u0026 Admin CRM",
+  "description": "Minimalist monochrome footwear storefront with live EU size inventory, interactive checkout, and synchronized Admin CRM analytics dashboard.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
